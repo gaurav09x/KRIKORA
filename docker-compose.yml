@@ -1,0 +1,20 @@
+# Optional PostgreSQL for local development. Native PostgreSQL is the tested path on Windows.
+services:
+  db:
+    image: postgres:16
+    container_name: krikora-db
+    environment:
+      POSTGRES_DB: krikora
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - krikora_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d krikora"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  krikora_pgdata:

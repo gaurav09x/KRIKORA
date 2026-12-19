@@ -1,0 +1,28 @@
+{
+  "entries": [
+    {"slug": "defence", "title": "Defensive batting", "category": "technique",
+     "summary": "Defence keeps the ball out of the stumps with a straight bat and soft hands. It buys time and protects the wicket while the batter reads the pitch.",
+     "points": ["Play with the bat close to the pad.", "Watch the ball from the bowler's hand.", "Leave balls outside off stump when the risk is not worth it."]},
+    {"slug": "driving", "title": "Driving", "category": "shots",
+     "summary": "A drive is played to a full-length ball, hitting through the line. The cover drive goes through the off side; the on drive goes through the leg side.",
+     "points": ["Head over the ball.", "Play with a high elbow and a full follow-through.", "Keep the balance through the shot."]},
+    {"slug": "pull-and-hook", "title": "Pull and hook", "category": "shots",
+     "summary": "The pull is played across the line to a short ball, sending it square on the leg side. The hook is the same idea against a bouncer, with the bat higher.",
+     "points": ["Get inside the line of the ball.", "Roll the wrists to keep the ball down.", "Choose the ball: not every short ball is a scoring chance."]},
+    {"slug": "sweep", "title": "The sweep", "category": "shots",
+     "summary": "The sweep sends a spinner's ball square on the leg side by getting low and swinging the bat horizontally. The slog sweep is a more aggressive version.",
+     "points": ["Get low early.", "Keep the head still.", "Watch for the ball turning past the bat."]},
+    {"slug": "footwork", "title": "Footwork", "category": "technique",
+     "summary": "Footwork gets the body in line with the ball. Against pace the front foot goes to the pitch of the ball; against spin the batter uses the depth of the crease.",
+     "points": ["Move early, but not before the ball is released.", "Stay balanced with the weight over the front knee on the drive.", "Use the back foot for short balls."]},
+    {"slug": "strike-rotation", "title": "Strike rotation", "category": "situational",
+     "summary": "Turning the strike over keeps the score moving and gets the better-placed batter on strike. It is often more valuable than a boundary attempt in the middle overs.",
+     "points": ["Look for the single as soon as the ball is played.", "Call clearly and early.", "Back up from the non-striker's end."]},
+    {"slug": "situational", "title": "Situational batting", "category": "situational",
+     "summary": "The required rate and the wickets in hand decide how much risk is sensible. A batter setting a target and a batter chasing a target face different maths.",
+     "points": ["Know the required run rate before each over.", "Protect a set batter when wickets have fallen.", "Take the risk when the rate demands it, not before."]},
+    {"slug": "aggressive", "title": "Aggressive batting", "category": "situational",
+     "summary": "Aggression is a choice about risk, not a fixed style. A batter attacks a length or a bowler rather than every ball.",
+     "points": ["Attack the bowler's weakest length.", "Use the field: hit into the gaps, not at the fielders.", "Accept a higher dismissal risk when the match needs it."]}
+  ]
+}

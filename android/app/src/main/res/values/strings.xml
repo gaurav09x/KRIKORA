@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand strings live in one place. API_BASE_URL default can be changed in the app Profile screen. -->
+    <string name="app_name">KRIKORA</string>
+    <string name="brand_tagline">THE WORLD OF CRICKET. REIMAGINED.</string>
+    <string name="default_api_base_url" translatable="false">http://10.0.2.2:8000/</string>
+    <string name="attribution">Match data provided by Cricsheet (https://cricsheet.org), licensed under the Open Data Commons Attribution License 1.0.</string>
+    <string name="community_notice">Community-scored record. Unverified. Never mixed with official match data.</string>
+</resources>

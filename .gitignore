@@ -1,0 +1,48 @@
+# Environment / secrets
+.env
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# Local databases
+*.db
+*.sqlite3
+
+# Downloaded archives, generated reports, models (rebuildable; keep small binaries out of git history)
+data/raw/
+data/reports/
+data/models/
+data/*.db
+logs/
+*.log
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Android build output / local SDK
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/.kotlin/
+*.iml
+*.apk
+*.aab
+
+# Local tools and logs (not part of the source)
+tools/
+android/build*.log
+.freebuff/
+.cloud-attachments/
+*.zip

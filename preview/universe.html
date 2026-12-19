@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KRIKORA — Cricket Universe Preview</title>
+<style>
+:root{
+  --bg:#0e1116; --surface:#171c24; --surface2:#1f2630; --line:#2c3542;
+  --text:#e8edf3; --muted:#93a0b0; --primary:#2fbf8f; --onPrimary:#04241a;
+  --accent:#f2b84b; --err:#ff6b6b; --shadow:0 18px 50px rgba(0,0,0,.45);
+}
+body[data-theme="light"]{
+  --bg:#f4f6f8; --surface:#ffffff; --surface2:#eef2f5; --line:#d5dde5;
+  --text:#12181f; --muted:#5a6673; --primary:#0f8a63; --onPrimary:#ffffff;
+  --accent:#a86b00; --err:#c62828; --shadow:0 18px 50px rgba(20,30,40,.18);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+.topbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--surface)}
+.brand{font-weight:800;letter-spacing:.06em;font-size:16px}
+.brand span{font-weight:500;letter-spacing:0;color:var(--muted);margin-left:10px;font-size:13px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--muted);display:inline-block;margin-right:6px}
+.dot.ok{background:var(--primary)} .dot.bad{background:var(--err)}
+#apiStatus{font-size:12px;color:var(--muted);margin-right:6px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{background:transparent;border:0;color:var(--muted);padding:6px 10px;font:inherit;font-size:12px;cursor:pointer}
+.seg button.on{background:var(--primary);color:var(--onPrimary);font-weight:700}
+.btn{background:var(--surface2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:6px 12px;font:inherit;font-size:12px;cursor:pointer}
+.btn:hover{border-color:var(--primary)}
+main{display:flex;gap:22px;padding:18px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+.sidebar{width:270px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px}
+.sidebar h2{margin:0 0 8px;font-size:12px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.sidebar ol{list-style:none;margin:0;padding:0}
+.sidebar li{padding:7px 8px;border-radius:9px;cursor:pointer;font-size:13px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.sidebar li:hover{background:var(--surface2)}
+.sidebar li.on{background:var(--primary);color:var(--onPrimary);font-weight:700}
+.sidebar li small{opacity:.65;font-size:10px;letter-spacing:.04em}
+.hint{font-size:11px;color:var(--muted);margin:10px 2px 0}
+.stage{display:flex;flex-direction:column;align-items:center;gap:10px}
+.phone{width:392px;height:812px;border-radius:40px;border:10px solid #1b1f26;background:var(--bg);box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;position:relative}
+body[data-theme="light"] .phone{border-color:#c9d2db}
+.phone-top{height:30px;flex:0 0 30px;display:flex;justify-content:space-between;align-items:center;padding:0 18px;font-size:11px;color:var(--muted);background:var(--bg)}
+.screen{flex:1 1 auto;overflow-y:auto;padding:0 0 14px;scrollbar-width:thin}
+.bottomnav{flex:0 0 54px;display:flex;justify-content:space-around;align-items:center;border-top:1px solid var(--line);background:var(--surface);font-size:10px;color:var(--muted)}
+.bottomnav div{display:flex;flex-direction:column;align-items:center;gap:2px}
+.bottomnav div.on{color:var(--primary);font-weight:700}
+.bottomnav i{font-style:normal;font-size:15px}
+.hdr{display:flex;align-items:center;gap:8px;padding:12px 14px 6px}
+.back{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--text);font-size:16px;cursor:pointer;flex:0 0 34px}
+.back:hover{border-color:var(--primary)}
+.hdr .bar{width:4px;height:26px;border-radius:2px;background:var(--primary);flex:0 0 4px}
+.hdr h1{margin:0;font-size:19px;line-height:1.15}
+.hdr p{margin:2px 0 0;font-size:11px;color:var(--muted)}
+.ribbon{margin:6px 14px 0;padding:6px 10px;border-radius:10px;font-size:11px;font-weight:600;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent)}
+.offline{margin:6px 14px 0;padding:7px 10px;border-radius:10px;font-size:11px;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--text);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
+.pad{padding:0 14px}
+.section{margin:16px 4px 7px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--primary);font-weight:700}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px;margin:0 14px 8px}
+.card.flat{margin:0 0 8px}
+.h1{font-size:17px;font-weight:800;margin-bottom:4px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 14px 8px}
+.card .tags{margin:0 0 8px}
+.tag{font-size:10px;font-weight:700;letter-spacing:.04em;padding:3px 9px;border-radius:50px;background:color-mix(in srgb,var(--primary) 16%,transparent);color:var(--primary);border:1px solid color-mix(in srgb,var(--primary) 35%,transparent)}
+.row{display:flex;justify-content:space-between;gap:10px;padding:3px 0;font-size:12px}
+.row span{color:var(--muted);flex:1 1 45%}
+.row b{font-weight:600;text-align:right;flex:1 1 55%}
+.note{font-size:11px;color:var(--muted);margin-top:5px}
+.tap{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:7px 2px;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
+.tap:last-child{border-bottom:0}
+.t1{font-size:13px;font-weight:600}
+.t2{font-size:11px;color:var(--muted);margin-top:1px}
+.tr{font-size:12px;font-weight:700;color:var(--primary);white-space:nowrap}
+.barwrap{margin:6px 0}
+.barlabel{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:3px}
+.barlabel span:first-child{color:var(--text)}
+.bar{height:8px;border-radius:4px;background:var(--surface2);border:1px solid var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--primary);border-radius:4px}
+.empty{padding:18px 10px;text-align:center;font-size:12px;color:var(--muted)}
+.spinner{width:34px;height:34px;border-radius:50%;border:3px solid var(--surface2);border-top-color:var(--primary);animation:spin 1s linear infinite;margin:0 auto 12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.center{text-align:center;padding:44px 18px}
+.center h3{margin:0 0 6px;font-size:15px}
+.center p{margin:0;font-size:12px;color:var(--muted)}
+.center .btn{margin-top:12px}
+.chip{display:inline-block;margin:0 6px 6px 0;padding:6px 11px;border-radius:50px;border:1px solid var(--line);background:var(--surface);font-size:12px}
+.chip.sel{background:var(--primary);color:var(--onPrimary);border-color:var(--primary);font-weight:700}
+.big{font-size:30px;font-weight:800;color:var(--primary);line-height:1.1}
+.stage-note{font-size:11px;color:var(--muted);max-width:392px;text-align:center}
+</style>
+</head>
+<body data-theme="dark">
+<header class="topbar">
+  <div class="brand">KRIKORA <span>Cricket Universe · laptop preview (web page, not the Android app)</span></div>
+  <div class="controls">
+    <span><span id="apiDot" class="dot"></span><span id="apiStatus">Checking API…</span></span>
+    <div class="seg" id="stateSeg" title="Preview state">
+      <button data-state="loaded" class="on">Loaded</button>
+      <button data-state="loading">Loading</button>
+      <button data-state="error">Error</button>
+      <button data-state="empty">Empty</button>
+      <button data-state="offline">Offline</button>
+    </div>
+    <button id="themeBtn" class="btn">Light theme</button>
+    <button id="reloadBtn" class="btn">Reload live data</button>
+  </div>
+</header>
+<main>
+  <aside class="sidebar">
+    <h2>Features</h2>
+    <ol id="featureList"></ol>
+    <p class="hint">Click a feature to open it in the phone frame. Use the back arrow in the phone header to return to the hub. Data comes live from the KRIKORA API on this laptop (boat-pregnancy-style-scanners.trycloudflare.com).</p>
+  </aside>
+  <section class="stage">
+    <div class="phone">
+      <div class="phone-top"><span id="clock">9:41</span><span>KRIKORA</span><span>▮▮▮</span></div>
+      <div class="screen" id="screen"></div>
+      <nav class="bottomnav">
+        <div><i>⌂</i>Home</div><div><i>▦</i>Matches</div><div class="on"><i>⌕</i>Explore</div><div><i>★</i>Statistics</div><div><i>◉</i>Profile</div>
+      </nav>
+    </div>
+    <div class="stage-note">Preview states: Loaded shows live API data. Loading, Error, Empty and Offline show the same states the app screens have. Empty uses a simulated empty response.</div>
+  </section>
+</main>
+<script>
+const API_HOSTS = ['https://boat-pregnancy-style-scanners.trycloudflare.com'];
+let API = API_HOSTS[0] + '/api/v1/';
+const CACHE_PREFIX = 'krikora_preview_v1_';
+
+async function api(path, opts) {
+  const res = await fetch(API + path, opts);
+  if (!res.ok) {
+    let msg = 'The server answered with an error (' + res.status + ').';
+    try { const j = await res.json(); if (j && j.error && j.error.message) msg = j.error.message; } catch (e) {}
+    throw new Error(msg);
+  }
+  return res.json();
+}
+const post = (path, body) => api(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const num = (v, d = 2) => (v == null || isNaN(v)) ? '—' : Number(v).toFixed(d);
+const pct = v => (v == null || isNaN(v)) ? '—' : Number(v).toFixed(1) + '%';
+const day = iso => iso ? String(iso).slice(0, 10) : '—';
+const card = inner => `<div class="card">${inner}</div>`;
+const section = t => `<div class="section">${esc(t)}</div>`;
+const tags = (...a) => `<div class="tags">${a.filter(Boolean).map(x => `<span class="tag">${esc(x)}</span>`).join('')}</div>`;
+const row = (l, v) => `<div class="row"><span>${esc(l)}</span><b>${esc(v)}</b></div>`;
+const note = t => t ? `<div class="note">${esc(t)}</div>` : '';
+const tap = (title, detail, trailing) => `<div class="tap"><div><div class="t1">${esc(title)}</div>${detail ? `<div class="t2">${esc(detail)}</div>` : ''}</div>${trailing ? `<div class="tr">${esc(trailing)}</div>` : ''}</div>`;
+const emptyBox = t => `<div class="empty">${esc(t)}</div>`;
+const bar = (label, value, max, caption) => {
+  const f = max > 0 ? Math.max(0.02, Math.min(1, (value || 0) / max)) : 0.02;
+  return `<div class="barwrap"><div class="barlabel"><span>${esc(label)}</span><span>${esc(caption)}</span></div><div class="bar"><i style="width:${(f * 100).toFixed(1)}%"></i></div></div>`;
+};
+const statLines = obj => Object.entries(obj || {}).map(([k, v]) => `${k.replace(/_/g, ' ')}: ${v}`).join(' · ');
+
+const FEATURES = [
+  {
+    id: 'dna', title: 'Player DNA', tag: 'PROFILE', subtitle: 'Style axes, splits and consistency',
+    load: async () => {
+      // Search by name first (same as the app), then load the DNA profile and compare.
+      const [s1, s2] = await Promise.all([api('search?q=virat%20kohli&limit=1'), api('search?q=jasprit%20bumrah&limit=1')]);
+      const p1 = (((s1 || {}).groups || {}).players || [])[0];
+      const p2 = (((s2 || {}).groups || {}).players || [])[0];
+      const ids = [p1, p2].filter(Boolean).map(p => p.id);
+      if (ids.length < 2) throw new Error('Name search did not find two players.');
+      const [dna, cmp] = await Promise.all([api(`players/${ids[0]}/dna?format=T20`), api(`players/dna/compare?player_ids=${ids.join(',')}`)]);
+      return { dna, cmp, searched: [s1, s2] };
+    },
+    render: ({ dna, cmp }) => {
+      const d = dna || {}; const p = d.player || {}; const b = (d.career || {}).batting || {}; const w = (d.career || {}).bowling || {};
+      let h = tags(d.record_type, d.format || 'All formats', p.country || 'Country unknown');
+      h += card(`<div class="h1">${esc(p.full_name || p.name || 'Player')}</div>` +
+        row('Batting', `${b.innings || 0} inn · ${b.runs || 0} runs · avg ${num(b.average)} · SR ${num(b.strike_rate, 1)}`) +
+        row('Highest score', b.highest_score_text || String(b.high_score == null ? '—' : b.high_score)) +
+        row('Bowling', `${w.innings || 0} inn · ${w.wickets || 0} wkts · econ ${num(w.economy)}`) +
+        row('Best bowling', w.best_bowling || '—'));
+      const dims = ((d.dna || {}).dimensions) || [];
+      h += section('DNA axes') + card(dims.length
+        ? dims.map(x => bar(String(x.dimension || '').replace(/_/g, ' '), x.value || 0, x.scale || 100, `${num(x.value, 1)} / ${num(x.scale, 0)}`)).join('') + note((d.dna || {}).scale_note)
+        : emptyBox('No DNA axes in this scope.'));
+      const c = d.consistency || {};
+      h += section('Consistency') + card(row('Innings', c.innings || 0) +
+        row('Mean / median', `${num(c.mean)} / ${c.median == null ? '—' : c.median}`) +
+        row('Std deviation', num(c.std_dev)) +
+        row('Scores 30+', `${c.scores_30_plus || 0} (${pct(c.share_30_plus)})`) +
+        row('Scores under 10', `${c.scores_below_10 || 0} (${pct(c.share_below_10)})`) + note(c.note));
+      const splits = ((d.situations || {}).splits) || [];
+      h += section('Situation splits') + card(splits.length
+        ? splits.map(s => tap(String(s.situation || '').replace(/_/g, ' '), `${s.innings || 0} inn · ${s.runs || 0} runs · avg ${num(s.average)} · SR ${num(s.strike_rate, 1)}`)).join('')
+        : emptyBox('No situation splits.'));
+      const styles = ((d.style_matchups || {}).styles) || [];
+      h += section('Style matchups') + card(styles.length
+        ? styles.map(s => tap('vs ' + String(s.bowling_style || '').replace(/_/g, ' '), `${s.balls_faced || 0} balls · ${s.runs || 0} runs · SR ${num(s.strike_rate, 1)}`)).join('') + note((d.style_matchups || {}).coverage_note)
+        : emptyBox('No style matchups.'));
+      const cp = ((cmp || {}).players) || [];
+      h += section('DNA compare') + card(cp.length
+        ? cp.map(x => tap((x.player || {}).full_name || (x.player || {}).name || 'Player', `bat ${((x.career || {}).batting || {}).runs || 0} runs · bowl ${((x.career || {}).bowling || {}).wickets || 0} wkts`)).join('') + note((cmp || {}).note)
+        : emptyBox('No players to compare.'));
+      return h;
+    }
+  },
+  {
+    id: 'simulate', title: 'What-If Simulator', tag: 'SIMULATION', subtitle: 'Hypothetical results from stored ball-by-ball data',
+    load: async () => {
+      const [model, chase] = await Promise.all([
+        api('simulations/model?format=T20'),
+        post('simulations/chase', { target: 180, score: 120, wickets_lost: 3, overs_completed: 15, overs_limit: 20, format: 'T20', trials: 500 })
+      ]);
+      return { model, chase };
+    },
+    render: ({ model, chase }) => {
+      const c = chase || {}; const s = c.simulation || {}; const st = c.state || {}; const req = c.scoring_requirements || {}; const hb = c.historical_baseline || {};
+      const wp = s.win_probability == null ? null : (s.win_probability <= 1 ? s.win_probability * 100 : s.win_probability);
+      const lo = s.ci95_low == null ? null : (s.ci95_low <= 1 ? s.ci95_low * 100 : s.ci95_low);
+      const hi = s.ci95_high == null ? null : (s.ci95_high <= 1 ? s.ci95_high * 100 : s.ci95_high);
+      let h = tags('HYPOTHETICAL', c.record_type, c.format || 'T20');
+      h += section('Chase probability') + card(
+        `<div class="big">${pct(wp)}</div>` +
+        note(`Chasing team win probability · 95% CI ${pct(lo)} to ${pct(hi)} · ${s.wins || 0} of ${s.trials || 0} trials`) +
+        row('Runs needed', `${st.runs_needed || 0} from ${st.balls_left || 0} balls`) +
+        row('Wickets in hand', st.wickets_left || 0) +
+        row('Required run rate', num(st.required_run_rate)) +
+        row('Current run rate', num(st.current_run_rate)) +
+        row('Difficulty', st.difficulty || '—') +
+        row('4s if all runs are fours', req.fours_if_all_runs_from_fours == null ? '—' : req.fours_if_all_runs_from_fours) +
+        row('6s if all runs are sixes', req.sixes_if_all_runs_from_sixes == null ? '—' : req.sixes_if_all_runs_from_sixes) +
+        note(`Historical baseline: ${pct(hb.overall_success_rate)} from ${hb.chases_in_scope || 0} chases. ${hb.definition || ''}`) +
+        note(`Model: ${(c.model || {}).name || '—'} ${(c.model || {}).version || ''} · seed ${s.random_seed == null ? '—' : s.random_seed}`));
+      const m = model || {}; const bm = m.ball_model || {}; const cb = m.chase_baseline || {};
+      h += section(`Model input · ${m.format || 'T20'}`) + card(
+        row('Legal balls in model', bm.legal_balls == null ? '—' : bm.legal_balls) +
+        row('Mean runs per ball', num(bm.mean_runs_per_legal_ball, 3)) +
+        row('Wicket chance per ball', num(bm.wicket_probability_per_legal_ball, 4)) +
+        row('Model version', bm.model_version || '—') +
+        note(`Chase baseline: ${cb.chases || 0} chases · ${pct(cb.overall_success_rate)} won by the chasing team`) +
+        ((cb.buckets) || []).map(x => tap(`Required rate ${x.bucket}`, `${x.wins || 0} wins from ${x.chases || 0} chases`, pct(x.success_rate))).join(''));
+      return h;
+    }
+  },
+  {
+    id: 'detective', title: 'Cricket Detective', tag: 'INVESTIGATION', subtitle: 'Fixed investigations with a method and limits',
+    load: async () => {
+      const [defs, res] = await Promise.all([api('investigations'), post('investigations/query', { key: 'most_runs_final_overs', params: {} })]);
+      return { defs, res };
+    },
+    render: ({ defs, res }) => {
+      const r = res || {};
+      let h = card(`<div class="h1">Investigations</div>` + ((defs || []).length
+        ? (defs || []).map(d => `<span class="chip">${esc(d.label)}</span>`).join('')
+        : emptyBox('No investigations available.')));
+      h += section('Answer') + card(tags(r.record_type || 'OFFICIAL') +
+        `<div style="margin-top:6px">${esc(r.answer || 'No answer text.')}</div>` +
+        row('Sample size', r.sample_size == null ? '—' : r.sample_size));
+      const rows = r.rows || [];
+      h += section(`Rows · ${rows.length}`) + card(rows.length
+        ? rows.slice(0, 6).map((x, i) => {
+            const titleKey = ['player_name', 'team_name', 'name', 'situation', 'venue_name'].find(k => x[k] != null && String(x[k]).trim() !== '');
+            const title = titleKey ? x[titleKey] : `Row ${i + 1}`;
+            const detail = Object.entries(x).filter(([k]) => k !== titleKey && k !== 'rank').slice(0, 5).map(([k, v]) => `${k.replace(/_/g, ' ')} ${v}`).join(' · ');
+            return tap(title, detail, x.rank == null ? '' : String(x.rank));
+          }).join('')
+        : emptyBox('No rows for this investigation.'));
+      h += section('Method and limits') + card(note(r.method) + ((r.limitations) || []).map(x => note('• ' + x)).join('') + note(((r.coverage || {}).record_type || '') + ' · ' + (((r.coverage || {}).matches_in_scope) || 0) + ' matches in scope'));
+      return h;
+    }
+  },
+  {
+    id: 'rivalry', title: 'Rivalry Universe', tag: 'HEAD TO HEAD', subtitle: 'Team head-to-head and player matchups',
+    load: async () => {
+      const list = await api('rivalries/teams?limit=5');
+      const first = (list.rivalries || [])[0];
+      let detail = null;
+      if (first && first.team_a && first.team_b) detail = await api(`rivalries/teams/${first.team_a.id}/${first.team_b.id}`);
+      return { list, detail };
+    },
+    render: ({ list, detail }) => {
+      const l = list || {}; const pairs = l.rivalries || [];
+      let h = section('Top team rivalries') + card(pairs.length
+        ? pairs.map(p => tap(`${(p.team_a || {}).name || 'Team A'} vs ${(p.team_b || {}).name || 'Team B'}`, 'All formats', `${p.matches || 0} matches`)).join('') + note(`Pairs need at least ${l.minimum_matches || 0} stored matches to appear.`)
+        : emptyBox('No team pairs have enough stored matches yet.'));
+      const d = detail || {};
+      if (d.total_matches != null) {
+        h += section(`${(d.team_a || {}).name || 'A'} vs ${(d.team_b || {}).name || 'B'}`) + card(tags(d.record_type || 'OFFICIAL', `${d.total_matches} matches`) +
+          ((d.by_format) || []).map(f => tap(f.format, `${f.matches} matches · ${(d.team_a || {}).name} ${f.a_wins} wins · ${(d.team_b || {}).name} ${f.b_wins} wins · ${f.ties} ties · ${f.draws} draws`)).join('') +
+          row('Team totals', `${((d.team_totals || {}).a || {}).runs || 0} runs vs ${((d.team_totals || {}).b || {}).runs || 0} runs`) +
+          note(d.note));
+        const tl = d.timeline || [];
+        h += section('Match timeline') + card(tl.length ? tl.slice(0, 5).map(m => tap(m.outcome_text || 'No result recorded', `${day(m.date)} · ${m.format || ''} · ${m.season || ''}`)).join('') : emptyBox('No matches in the timeline.'));
+      }
+      return h;
+    }
+  },
+  {
+    id: 'dreamxi', title: 'Dream XI Builder', tag: 'USER CONTENT', subtitle: 'User content · not an official team',
+    load: async () => api('dream-teams?owner_key=local'),
+    render: (data) => {
+      const d = data || {}; const teams = d.teams || [];
+      let h = card(`<div class="h1">Your saved teams</div>` + tags(d.record_type || 'USER_CONTENT', `${d.total || 0} teams`) +
+        (teams.length ? teams.map(t => tap(t.name, `${t.format || 'All formats'} · ${(t.players || []).length} players`, '→')).join('') : emptyBox('No Dream XI saved on this device yet. Build one in the app.')));
+      h += section('Balance rules') + card(row('Players', '11') + row('Minimum batters or all-rounders', '4') + row('Minimum bowlers or all-rounders', '4') + row('Minimum wicketkeeper', '1') + row('Spin required', 'Yes') + note('A Dream XI is your own selection. KRIKORA checks balance and shows stored career totals. It does not simulate this team against another team.'));
+      return h;
+    }
+  },
+  {
+    id: 'records', title: 'Records Explorer', tag: 'RECORDS', subtitle: 'How records grew, how rare they are, and what is at risk',
+    load: async () => {
+      const [prog, rarity, longest, watch] = await Promise.all([
+        api('records/progression?category=highest_individual_score'),
+        api('records/rarity?event=century'),
+        api('records/longest-standing?limit=5'),
+        api('records/watch?limit=5')
+      ]);
+      return { prog, rarity, longest, watch };
+    },
+    render: ({ prog, rarity, longest, watch }) => {
+      const p = prog || {}; const cur = p.current || {};
+      let h = section(p.label || 'Progression') + card(tags(p.record_type || 'OFFICIAL', `${p.total_changes || 0} record changes`) +
+        row('Current record', cur.value || '—') + row('Holder', cur.entity_name || '—') + row('Set on', day(cur.date)) +
+        ((p.changes) || []).slice(0, 5).map(c => tap(`${c.value || '—'} · ${c.entity_name || 'Unknown'}`, `${day(c.date)}${c.previous_value ? ' · previous ' + c.previous_value : ''}`)).join('') +
+        note(p.description));
+      const r = rarity || {};
+      h += section(r.label || 'Rarity') + card(tags(r.record_type || 'OFFICIAL', r.qualifying_sample_adequate ? 'SAMPLE ADEQUATE' : 'SAMPLE SMALL') +
+        row('Occurrences', r.occurrences == null ? '—' : r.occurrences) + row('Players', r.players == null ? '—' : r.players) +
+        row('Per 100 innings', num(r.per_100_innings)) + row('Qualifying innings', r.qualifying_innings == null ? '—' : r.qualifying_innings) + note(r.note));
+      const lg = longest || {};
+      h += section('Records that stood the longest') + card(((lg.records) || []).length
+        ? (lg.records || []).map((x, i) => tap(`${i + 1}. ${x.label}: ${x.value}`, `${x.entity_name} · set ${day(x.set_on)} · standing ${num(x.years_standing, 1)} years`)).join('')
+        : emptyBox('No long-standing records in this scope.'));
+      const w = watch || {};
+      h += section('Milestone watch') + card(((w.watch) || []).length
+        ? (w.watch || []).map(x => tap(`${x.player_name} · ${x.metric}`, `${x.current} now · next milestone ${x.milestone} · ${x.remaining} to go · ${x.innings} innings`, x.status)).join('') + note(w.projection_method)
+        : emptyBox('No players near a milestone.'));
+      return h;
+    }
+  },
+  {
+    id: 'knowledge', title: 'Cricket Knowledge', tag: 'LEARN', subtitle: 'Rules, field places, skills and quiz',
+    load: async () => {
+      const [rules, field, ch] = await Promise.all([api('knowledge/rules'), api('knowledge/field'), api('knowledge/challenges')]);
+      return { rules, field, ch };
+    },
+    render: ({ rules, field, ch }) => {
+      const r = rules || {}; const f = field || {}; const c = ch || {};
+      let h = section('Rules') + card(((r.sections) || []).length
+        ? (r.sections || []).slice(0, 3).map(s => `<div class="t1" style="margin-top:6px">${esc(s.title)}</div><div class="t2">${esc(s.summary)}</div>` + ((s.key_points) || []).slice(0, 2).map(k => note('• ' + k)).join('')).join('')
+        : emptyBox('No rule sections.'));
+      const pos = f.positions || [];
+      h += section(`Field map · ${pos.length} positions`) + card(pos.length
+        ? pos.slice(0, 6).map(x => tap(`${x.name} (${x.abbr})`, `${x.side || ''} · ${x.zone || ''}`)).join('') + note(f.coordinate_note)
+        : emptyBox('No field positions.'));
+      const q = (c.challenges || [])[0];
+      h += section('Quiz') + card(q
+        ? `<div class="t1">${esc(q.question)}</div>` + (q.options || []).map(o => `<span class="chip">${esc(o)}</span>`).join('') + note(`${q.topic} · ${q.difficulty} · ${c.count || 0} questions in the bank`)
+        : emptyBox('No quiz questions.'));
+      return h;
+    }
+  },
+  {
+    id: 'community_boards', title: 'Community Leaderboards', tag: 'COMMUNITY', subtitle: 'Community-scored matches only · unverified',
+    load: async () => api('community/leaderboards'),
+    render: (data) => {
+      const d = data || {};
+      let h = card(tags(d.record_type || 'COMMUNITY_UNVERIFIED') + `<div style="margin-top:6px">${esc(d.notice || 'Community scores are not official cricket records.')}</div>` + row('Community matches considered', d.matches_considered == null ? '—' : d.matches_considered));
+      if (!d.matches_considered) {
+        h += card(emptyBox('No published community match exists yet, so there are no rows. Score and publish a community match to fill these boards.'));
+      }
+      const bat = d.batting || []; const bowl = d.bowling || []; const teams = d.teams || [];
+      if (bat.length) h += section('Batting') + card(bat.map((x, i) => tap(`${i + 1}. ${x.name}`, `${x.runs} runs · ${x.innings} inn · avg ${num(x.average)} · SR ${num(x.strike_rate, 1)}`)).join(''));
+      if (bowl.length) h += section('Bowling') + card(bowl.map((x, i) => tap(`${i + 1}. ${x.name}`, `${x.wickets} wickets · ${x.runs} runs · econ ${num(x.economy)}`)).join(''));
+      if (teams.length) h += section('Teams') + card(teams.map((x, i) => tap(`${i + 1}. ${x.team}`, `${x.matches} matches · ${x.wins} wins · ${x.runs} runs`)).join(''));
+      h += card(note(d.minimum_note));
+      return h;
+    }
+  },
+  {
+    id: 'venues', title: 'Stadium Universe', tag: 'VENUES', subtitle: 'Venues, scoring patterns and records',
+    load: async () => {
+      const search = await api('venues/search?q=lord');
+      const first = (search.venues || [])[0];
+      const profile = first ? await api(`venues/${first.id}/universe`) : null;
+      return { search, profile };
+    },
+    render: ({ search, profile }) => {
+      const s = search || {}; const p = profile || {}; const v = p.venue || {}; const fi = p.first_innings || {};
+      let h = section(`Venues · ${s.total || 0} found`) + card(((s.venues) || []).length
+        ? (s.venues || []).map(x => tap(x.name, `${x.city || ''}, ${x.country || ''}`, `${x.matches} matches`)).join('')
+        : emptyBox('No venue matches this search.'));
+      if (v.name) {
+        h += section(v.name) + card(tags(p.record_type || 'OFFICIAL', p.scoring_label || 'Scoring type unknown') +
+          row('Matches stored', p.matches_played == null ? '—' : p.matches_played) +
+          row('First-innings average', num(fi.average, 1)) +
+          row('Highest first innings', fi.highest == null ? '—' : fi.highest) +
+          row('Lowest first innings', fi.lowest == null ? '—' : fi.lowest) +
+          note(p.scoring_note) + note(v.coordinates_note));
+        const fm = p.formats || {};
+        h += section('Matches by format') + card(Object.keys(fm).length ? Object.entries(fm).map(([k, x]) => row(k, x)).join('') : emptyBox('No format counts.'));
+        const tr = p.team_records || [];
+        h += section('Team records here') + card(tr.length ? tr.slice(0, 4).map(x => tap(x.team_name, `${x.played} played · ${x.wins} won`, pct(x.win_percent))).join('') : emptyBox('No team records.'));
+        const ht = p.highest_totals || [];
+        h += section('Highest totals') + card(ht.length ? ht.slice(0, 3).map(x => tap(`${x.team} ${x.runs}/${x.wickets}`, `${x.overs} overs · ${day(x.date)}`)).join('') : emptyBox('No totals stored.'));
+      }
+      return h;
+    }
+  },
+  {
+    id: 'archaeology', title: 'Ball-by-Ball Archaeology', tag: 'BALL BY BALL', subtitle: 'Delivery explorer and turning-point candidates',
+    load: async () => {
+      // Search by name first (same as the app), then load the innings.
+      const found = await api('innings/search?q=virat%20kohli&limit=3');
+      const first = ((found || {}).innings || [])[0];
+      if (!first) throw new Error('Name search did not find an innings.');
+      const id = first.innings_id;
+      const [deliv, turning] = await Promise.all([api(`innings/${id}/deliveries?page_size=8`), api(`innings/${id}/turning-points`)]);
+      return { deliv, turning, found, first };
+    },
+    render: ({ deliv, turning, first }) => {
+      const d = deliv || {}; const t = turning || {};
+      let h = card(tags('BALL-BY-BALL DATA', `Found by name: ${(first || {}).match_label || '—'}`) + row('Innings', d.innings_id == null ? '—' : d.innings_id) + row('Match', d.match_id == null ? '—' : d.match_id) +
+        (d.scorecard ? row('Score', `${d.scorecard.total_runs}/${d.scorecard.total_wickets} in ${d.scorecard.overs} overs`) : '') +
+        row('Stored deliveries', d.total_deliveries == null ? '—' : d.total_deliveries) + row('Page', `${d.page || 0} · ${d.page_size || 0} per page`));
+      if (d.available === false) h += card(emptyBox(d.reason || 'No stored deliveries for this innings.'));
+      const balls = d.deliveries || [];
+      h += section('Deliveries on this page') + card(balls.length
+        ? balls.map(b => {
+            const ex = b.extras || {};
+            const extras = [ex.wides ? ex.wides + ' wd' : '', ex.noballs ? ex.noballs + ' nb' : '', ex.byes ? ex.byes + ' b' : '', ex.legbyes ? ex.legbyes + ' lb' : ''].filter(Boolean).join(' ');
+            const wk = b.wicket ? ` · WICKET ${b.wicket.kind || ''} ${b.wicket.player_out || ''}` : '';
+            return tap(`${b.over}.${b.ball}  ${b.bowler} to ${b.batter}`, `${b.runs_off_bat} off bat${extras ? ' · extras ' + extras : ''}${wk}`, String(b.total_runs));
+          }).join('')
+        : emptyBox('No deliveries on this page.'));
+      const tp = t.turning_points || [];
+      h += section('Turning-point candidates') + card(tp.length
+        ? tp.map(x => tap(`${String(x.type || '').replace(/_/g, ' ')} · over ${x.over}`, x.detail)).join('') + note(t.method)
+        : emptyBox(t.available === false ? (t.reason || 'No stored deliveries for this innings.') : 'No over met the turning-point rules in this innings.'));
+      return h;
+    }
+  },
+  {
+    id: 'graph', title: 'Connections Graph', tag: 'GRAPH', subtitle: 'How players, teams, venues and competitions link',
+    load: async () => {
+      const [overview, search, neighbours] = await Promise.all([api('graph'), api('graph/search?q=india&limit=5'), api('graph/team/7')]);
+      return { overview, search, neighbours };
+    },
+    render: ({ overview, search, neighbours }) => {
+      const o = overview || {}; const s = search || {}; const n = neighbours || {}; const cnt = o.counts || {};
+      let h = section('Stored graph') + card(row('Players', cnt.players == null ? '—' : cnt.players) + row('Teams', cnt.teams == null ? '—' : cnt.teams) + row('Competitions', cnt.competitions == null ? '—' : cnt.competitions) + row('Venues', cnt.venues == null ? '—' : cnt.venues) + row('Matches', cnt.matches == null ? '—' : cnt.matches) + note(o.note));
+      h += section(`Search "india" · ${(s.results || []).length}`) + card(((s.results) || []).length
+        ? (s.results || []).map(x => tap(x.label, `${x.entity_type}${x.country ? ' · ' + x.country : ''}`, 'Open')).join('')
+        : emptyBox('No stored entity matches this search.'));
+      const nodes = n.nodes || [];
+      const groups = {};
+      nodes.forEach(x => { (groups[x.entity_type] = groups[x.entity_type] || []).push(x); });
+      h += section(`Around ${(n.root || {}).label || 'entity'}`) + card(tags((n.root || {}).entity_type ? String((n.root || {}).entity_type).toUpperCase() : 'ENTITY', `${nodes.length} linked nodes`, `${(n.edges || []).length} links`) +
+        (nodes.length ? Object.entries(groups).map(([type, list]) => `<div class="t1" style="margin-top:6px">${esc(type)} · ${list.length}</div>` + list.slice(0, 4).map(x => tap(x.label, x.country || x.team_type || x.role || type)).join('')).join('') : emptyBox('No linked nodes.')) +
+        (n.truncated ? note(`This list is cut off at ${n.limit} links.`) : '') + note(n.note));
+      return h;
+    }
+  },
+  {
+    id: 'discoveries', title: 'Anomaly Hunter', tag: 'DISCOVERIES', subtitle: 'Statistical outliers from stored data',
+    load: async () => api('discoveries?limit=3'),
+    render: (data) => {
+      const d = data || {}; const list = d.discoveries || [];
+      let h = card(note(d.methodology_note || 'A discovery is a number that is far from its baseline. Each one shows the rule, the baseline and the sample size.'));
+      h += section(`Discoveries · ${list.length}`);
+      if (!list.length) h += card(emptyBox('No discovery met the rule in this scope.'));
+      list.forEach(x => {
+        h += card(tags(String(x.category || x.discovery_type || '').replace(/_/g, ' ').toUpperCase(), (x.baseline || {}).format || 'ALL FORMATS') +
+          `<div class="h1" style="margin-top:6px">${esc(x.title)}</div>` +
+          `<div class="t2">${esc(x.explanation)}</div>` +
+          note(statLines(x.statistics)) +
+          row('Entity', `${(x.entity || {}).name || '—'} (${(x.entity || {}).type || '—'})`) +
+          row('Sample size', x.sample_size == null ? '—' : x.sample_size) +
+          row('Baseline', `${(x.baseline || {}).format || ''} · ${(x.baseline || {}).scope || ''}`) +
+          note(`Method: ${x.method || '—'}`));
+      });
+      return h;
+    }
+  },
+  {
+    id: 'atlas', title: 'Global Atlas', tag: 'ATLAS', subtitle: 'Countries, teams, venues and competitions on record',
+    load: async () => {
+      const [atlas, india] = await Promise.all([api('cricket-atlas'), api('cricket-atlas/India')]);
+      return { atlas, india };
+    },
+    render: ({ atlas, india }) => {
+      const a = atlas || {}; const i = india || {};
+      const countries = (a.countries || []).slice().sort((x, y) => (y.matches || 0) - (x.matches || 0)).slice(0, 8);
+      let h = card(note(`${a.countries_with_matches || 0} countries have stored matches. Coordinates are country centres for reference only. They do not mark venues.`));
+      h += section('Countries') + card(countries.length
+        ? countries.map(c => tap(c.country, `${c.region || 'Region unknown'} · ${c.international_teams || 0} international teams · ${c.players || 0} players`, String(c.matches || 0))).join('') + note('The number on the right is the stored match count.')
+        : emptyBox('No countries in the atlas.'));
+      h += section(i.country || 'Country') + card(tags(i.record_type || 'OFFICIAL') +
+        row('Matches stored', i.matches == null ? '—' : i.matches) +
+        row('Teams', `${i.team_count || 0} (${i.club_or_other_teams || 0} clubs or other)`) +
+        row('Years on record', `${((i.year_range || {}).first) || '—'} to ${((i.year_range || {}).last) || '—'}`) +
+        ((i.venues) || []).slice(0, 3).map(v => tap(v.name, `${v.city || ''} · ${v.matches} matches`)).join('') +
+        ((i.competitions) || []).slice(0, 3).map(c => tap(c.name, `${c.matches} matches`)).join(''));
+      return h;
+    }
+  },
+  {
+    id: 'daily', title: 'Daily Discovery', tag: 'DAILY', subtitle: 'Today in cricket, challenge, favourites and feed',
+    load: async () => {
+      const [briefing, challenge, favs, feed] = await Promise.all([
+        api('daily/briefing?day=2026-12-13'),
+        api('daily/challenge?owner_key=preview'),
+        api('favorites?owner_key=preview'),
+        api('favorites/feed?owner_key=preview')
+      ]);
+      return { briefing, challenge, favs, feed };
+    },
+    render: ({ briefing, challenge, favs, feed }) => {
+      const b = briefing || {}; const c = challenge || {}; const f = favs || {}; const fd = feed || {};
+      let h = section(`On this day · ${b.date || ''}`) + card(tags(b.record_type || 'OFFICIAL', `${b.results_count || 0} results`) + note(b.date_utc_note));
+      const res = b.results || [];
+      h += section('Results') + card(res.length
+        ? res.slice(0, 5).map(r => tap(`${r.team1 || 'Team 1'} vs ${r.team2 || 'Team 2'}`, `${r.match_type || ''} · ${r.outcome_text || r.outcome_result || ''} · ${r.event || ''}`)).join('')
+        : emptyBox('No stored results on this date.'));
+      const hn = b.historical_notes || {};
+      h += section('Historical notes') + card(row('Matches on record for this date', hn.matches_on_record == null ? '—' : hn.matches_on_record) + row('Years with matches', hn.years_with_matches == null ? '—' : hn.years_with_matches) + row('Earliest and latest year', `${hn.earliest_year || '—'} to ${hn.latest_year || '—'}`) + note(hn.note) + note((b.upcoming_matches || {}).reason || (b.upcoming_matches || {}).status));
+      h += section('Daily challenge') + card(tags(String(c.kind || 'challenge').replace(/_/g, ' ').toUpperCase(), c.topic || 'cricket', c.difficulty || 'medium') +
+        `<div class="t1" style="margin-top:6px">${esc(c.question || 'No challenge today.')}</div>` +
+        ((c.clues) || []).map(x => note('• ' + x)).join('') +
+        ((c.options) || []).map(o => `<span class="chip">${esc(o)}</span>`).join('') + note(c.method));
+      const fl = f.favorites || [];
+      h += section('Favourites') + card(fl.length ? fl.map(x => tap(x.label, String(x.entity_type || '').replace(/^./, ch => ch.toUpperCase()))).join('') : emptyBox('No favourites saved yet.'));
+      h += section('Your feed') + card(note(`${fd.favorites_count || 0} favourites drive this feed.`) + (((fd.items) || []).length ? (fd.items || []).map(x => tap(x.team_name || x.player_name || String(x.kind || '').replace(/_/g, ' '), x.text || '')).join('') : emptyBox(fd.note || 'Add favourites to build your feed.')));
+      return h;
+    }
+  },
+  {
+    id: 'predictions', title: 'Prediction Arena', tag: 'PREDICTIONS', subtitle: 'Free community predictions · no betting',
+    load: async () => {
+      const [status, board] = await Promise.all([api('predictions/status'), api('predictions/leaderboard')]);
+      return { status, board };
+    },
+    render: ({ status, board }) => {
+      const s = status || {}; const r = s.rules || {}; const b = board || {};
+      let h = section('Status') + card(tags(String(s.status || '').replace(/_/g, ' '), s.available ? 'AVAILABLE' : 'NOT AVAILABLE') +
+        `<div style="margin-top:6px">${esc(s.reason || 'The arena is not open yet.')}</div>` +
+        ((s.not_implemented) || []).map(x => note('• ' + x)).join('') + note(s.safety));
+      h += section('Arena rules') + card(row('Entry cost', r.entry_cost || '—') + row('Money features', r.monetary_features ? 'Yes' : 'No') + row('Betting odds', r.betting_odds ? 'Yes' : 'No') +
+        Object.entries(r.scoring || {}).map(([k, v]) => row(`${k.replace(/_/g, ' ')} points`, v)).join('') + note(r.editing_rule) + note(r.evaluation_rule));
+      h += section('Leaderboard') + card(tags(String(b.status || '').replace(/_/g, ' ')) + (((b.leaderboard) || []).length ? (b.leaderboard || []).map((x, i) => tap(`Entry ${i + 1}`, JSON.stringify(x))).join('') : emptyBox(b.note || 'No entries yet.')));
+      return h;
+    }
+  }
+];
+
+const HUB = FEATURES.map(f => ({ id: f.id, title: f.title, tag: f.tag, body: f.subtitle }));
+
+const state = { feature: null, mode: 'loaded', theme: 'dark', data: {}, errors: {}, loading: false };
+
+const screenEl = document.getElementById('screen');
+const listEl = document.getElementById('featureList');
+const apiDot = document.getElementById('apiDot');
+const apiStatus = document.getElementById('apiStatus');
+
+function cacheKey(id) { return CACHE_PREFIX + id; }
+function readCache(id) {
+  try { const raw = localStorage.getItem(cacheKey(id)); if (!raw) return null; return JSON.parse(raw); } catch (e) { return null; }
+}
+function writeCache(id, data) {
+  try { localStorage.setItem(cacheKey(id), JSON.stringify({ at: Date.now(), data })); } catch (e) {}
+}
+
+function renderList() {
+  listEl.innerHTML = HUB.map((f, i) => `<li class="${state.feature === f.id ? 'on' : ''}" data-id="${f.id}"><span>${i + 1}. ${esc(f.title)}</span><small>${esc(f.tag)}</small></li>`).join('');
+  listEl.querySelectorAll('li').forEach(li => li.addEventListener('click', () => openFeature(li.dataset.id)));
+}
+
+function header(title, subtitle, showBack) {
+  return `<div class="hdr">${showBack ? '<button class="back" id="backBtn" aria-label="Back">←</button>' : ''}<div class="bar"></div><div><h1>${esc(title)}</h1>${subtitle ? `<p>${esc(subtitle)}</p>` : ''}</div></div>`;
+}
+
+function wireBack() {
+  const b = document.getElementById('backBtn');
+  if (b) b.addEventListener('click', () => { state.feature = null; render(); });
+}
+
+function renderHub() {
+  let h = header('Cricket Universe', '15 tools built on stored KRIKORA data', false);
+  h += `<div class="pad"><div class="card flat" style="margin-top:6px"><div class="note" style="margin-top:0">Every tool states where its numbers come from. Official records, user content and hypothetical simulations are kept apart and labelled.</div></div></div>`;
+  h += section('Explore');
+  HUB.forEach(f => {
+    h += `<div class="card" data-open="${f.id}" style="cursor:pointer"><div class="tags" style="margin:0 0 6px"><span class="tag">${esc(f.tag)}</span></div><div class="h1" style="font-size:15px">${esc(f.title)}</div><div class="t2">${esc(f.body)}</div></div>`;
+  });
+  screenEl.innerHTML = h;
+  screenEl.querySelectorAll('[data-open]').forEach(el => el.addEventListener('click', () => openFeature(el.dataset.open)));
+}
+
+function renderLoading(f) {
+  return header(f.title, f.subtitle, true) + `<div class="ribbon">Preview state: Loading</div><div class="center"><div class="spinner"></div><h3>Loading…</h3><p>Fetching live data from the KRIKORA API.</p></div>`;
+}
+
+function renderError(f, message) {
+  return header(f.title, f.subtitle, true) + `<div class="ribbon">Preview state: Error</div><div class="center"><h3>Can't load this right now</h3><p>${esc(message || 'The API did not answer.')}</p><button class="btn" id="retryBtn">Try again</button></div>`;
+}
+
+function renderOffline(f) {
+  const cached = readCache(f.id);
+  let h = header(f.title, f.subtitle, true) + `<div class="ribbon">Preview state: Offline</div>`;
+  if (!cached) {
+    h += `<div class="offline">Offline — no saved copy yet. Open this feature once while the API is online.</div><div class="center"><h3>No saved data</h3><p>The app shows this message when the cache is empty.</p></div>`;
+    return h;
+  }
+  const when = new Date(cached.at).toLocaleString();
+  h += `<div class="offline">Offline — showing saved data from ${esc(when)}. Results may be out of date.</div>`;
+  try { h += f.render(cached.data); } catch (e) { h += `<div class="center"><h3>Saved copy could not be read</h3><p>${esc(String(e.message || e))}</p></div>`; }
+  return h;
+}
+
+function renderEmpty(f) {
+  let body;
+  try { body = f.render({}); } catch (e) { body = `<div class="center"><h3>Empty state</h3><p>${esc(String(e.message || e))}</p></div>`; }
+  return header(f.title, f.subtitle, true) + `<div class="ribbon">Preview state: Empty (simulated empty response)</div>` + body;
+}
+
+function renderLoaded(f) {
+  if (state.loading) return renderLoading(f);
+  if (state.errors[f.id]) return renderError(f, state.errors[f.id]);
+  const data = state.data[f.id];
+  if (!data) return renderLoading(f);
+  let body;
+  try { body = f.render(data); } catch (e) { return renderError(f, 'Render error: ' + String(e.message || e)); }
+  return header(f.title, f.subtitle, true) + body;
+}
+
+function render() {
+  renderList();
+  const f = FEATURES.find(x => x.id === state.feature);
+  if (!f) { renderHub(); return; }
+  if (state.mode === 'loading') screenEl.innerHTML = renderLoading(f);
+  else if (state.mode === 'error') screenEl.innerHTML = renderError(f, state.errors[f.id] || 'Simulated error: the API did not answer.');
+  else if (state.mode === 'empty') screenEl.innerHTML = renderEmpty(f);
+  else if (state.mode === 'offline') screenEl.innerHTML = renderOffline(f);
+  else screenEl.innerHTML = renderLoaded(f);
+  wireBack();
+  const retry = document.getElementById('retryBtn');
+  if (retry) retry.addEventListener('click', () => { setMode('loaded'); loadFeature(f.id, true); });
+  screenEl.scrollTop = 0;
+}
+
+function setMode(mode) {
+  state.mode = mode;
+  document.querySelectorAll('#stateSeg button').forEach(b => b.classList.toggle('on', b.dataset.state === mode));
+  render();
+}
+
+async function loadFeature(id, force) {
+  const f = FEATURES.find(x => x.id === id);
+  if (!f) return;
+  if (state.data[id] && !force) { render(); return; }
+  state.loading = true;
+  state.errors[id] = null;
+  render();
+  try {
+    const data = await f.load();
+    state.data[id] = data;
+    writeCache(id, data);
+    state.errors[id] = null;
+  } catch (e) {
+    state.errors[id] = String(e.message || e);
+  } finally {
+    state.loading = false;
+    if (state.feature === id) render();
+  }
+}
+
+function openFeature(id) {
+  state.feature = id;
+  state.mode = 'loaded';
+  document.querySelectorAll('#stateSeg button').forEach(b => b.classList.toggle('on', b.dataset.state === 'loaded'));
+  render();
+  loadFeature(id, false);
+}
+
+function setTheme(theme) {
+  state.theme = theme;
+  document.body.dataset.theme = theme;
+  document.getElementById('themeBtn').textContent = theme === 'dark' ? 'Light theme' : 'Dark theme';
+  try { localStorage.setItem('krikora_preview_theme', theme); } catch (e) {}
+}
+
+async function checkApi() {
+  for (const host of API_HOSTS) {
+    API = host + '/api/v1/';
+    try {
+      const h = await api('health');
+      apiDot.className = 'dot ok';
+      apiStatus.textContent = `API online · ${(h.counts || {}).matches || 0} matches`;
+      return;
+    } catch (e) {}
+  }
+  apiDot.className = 'dot bad';
+  apiStatus.textContent = 'API offline — check your internet connection';
+}
+
+document.querySelectorAll('#stateSeg button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.state)));
+document.getElementById('themeBtn').addEventListener('click', () => setTheme(state.theme === 'dark' ? 'light' : 'dark'));
+document.getElementById('reloadBtn').addEventListener('click', () => {
+  checkApi();
+  if (state.feature) loadFeature(state.feature, true);
+  else render();
+});
+
+(function init() {
+  let savedTheme = 'dark';
+  try { savedTheme = localStorage.getItem('krikora_preview_theme') || 'dark'; } catch (e) {}
+  setTheme(savedTheme);
+  render();
+  checkApi();
+  const clock = document.getElementById('clock');
+  const tick = () => { const d = new Date(); clock.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  tick(); setInterval(tick, 30000);
+})();
+</script>
+</body>
+</html>
