@@ -1,0 +1,35 @@
+{
+  "field_zones": [
+    {"zone": "inner_circle", "label": "30-yard circle", "description": "The ring inside which a limited number of fielders may stand during fielding restrictions."},
+    {"zone": "outfield", "label": "Outfield", "description": "The area outside the 30-yard circle, up to the boundary rope."},
+    {"zone": "close_catching", "label": "Close catching positions", "description": "Slip, gully, short leg and silly point are attacking positions near the bat."},
+    {"zone": "straight", "label": "Straight (down the ground)", "description": "Long off, long on, mid off and mid on, on the line through the pitch."}
+  ],
+  "positions": [
+    {"name": "Wicketkeeper", "abbr": "WK", "x": 50, "y": 88, "side": "straight", "zone": "inner_circle", "description": "Stands behind the stumps at the striker's end."},
+    {"name": "First slip", "abbr": "SL1", "x": 63, "y": 84, "side": "off", "zone": "close_catching", "description": "Behind the wicketkeeper, off side; the widest of the slips."},
+    {"name": "Second slip", "abbr": "SL2", "x": 69, "y": 84, "side": "off", "zone": "close_catching", "description": "Next to first slip, further from the keeper."},
+    {"name": "Third slip", "abbr": "SL3", "x": 75, "y": 83, "side": "off", "zone": "close_catching", "description": "Third in the slip cordon."},
+    {"name": "Gully", "abbr": "GLY", "x": 80, "y": 74, "side": "off", "zone": "close_catching", "description": "Square of the wicket on the off side, near the batter."},
+    {"name": "Silly point", "abbr": "SP", "x": 63, "y": 62, "side": "off", "zone": "close_catching", "description": "Very close in on the off side, level with the popping crease."},
+    {"name": "Point", "abbr": "PT", "x": 78, "y": 58, "side": "off", "zone": "inner_circle", "description": "Square on the off side, on the edge of the circle."},
+    {"name": "Cover", "abbr": "CV", "x": 74, "y": 45, "side": "off", "zone": "inner_circle", "description": "Between point and mid off, in front of square on the off side."},
+    {"name": "Extra cover", "abbr": "EC", "x": 66, "y": 36, "side": "off", "zone": "inner_circle", "description": "Between cover and mid off."},
+    {"name": "Mid off", "abbr": "MO", "x": 58, "y": 28, "side": "off", "zone": "inner_circle", "description": "Straight on the off side, near the bowler."},
+    {"name": "Mid on", "abbr": "MI", "x": 42, "y": 28, "side": "leg", "zone": "inner_circle", "description": "Straight on the leg side, near the bowler."},
+    {"name": "Mid wicket", "abbr": "MW", "x": 30, "y": 40, "side": "leg", "zone": "inner_circle", "description": "Between mid on and square leg, in front of square on the leg side."},
+    {"name": "Square leg", "abbr": "SQL", "x": 22, "y": 58, "side": "leg", "zone": "inner_circle", "description": "Square on the leg side; the square-leg umpire stands near this line."},
+    {"name": "Short leg", "abbr": "SLG", "x": 38, "y": 66, "side": "leg", "zone": "close_catching", "description": "Close in on the leg side, level with the popping crease, for a short-pitched ball."},
+    {"name": "Leg slip", "abbr": "LSL", "x": 38, "y": 84, "side": "leg", "zone": "close_catching", "description": "Behind the wicketkeeper on the leg side."},
+    {"name": "Fine leg", "abbr": "FL", "x": 22, "y": 88, "side": "leg", "zone": "outfield", "description": "Deep behind square on the leg side."},
+    {"name": "Deep backward square leg", "abbr": "DBS", "x": 12, "y": 78, "side": "leg", "zone": "outfield", "description": "Deep on the leg side, behind square."},
+    {"name": "Deep mid wicket", "abbr": "DMW", "x": 10, "y": 44, "side": "leg", "zone": "outfield", "description": "Deep on the leg side, in front of square."},
+    {"name": "Long on", "abbr": "LO", "x": 38, "y": 12, "side": "leg", "zone": "outfield", "description": "Straight down the ground on the leg side, near the boundary."},
+    {"name": "Long off", "abbr": "LOF", "x": 62, "y": 12, "side": "off", "zone": "outfield", "description": "Straight down the ground on the off side, near the boundary."},
+    {"name": "Deep cover", "abbr": "DCV", "x": 88, "y": 40, "side": "off", "zone": "outfield", "description": "Deep on the off side, in front of square."},
+    {"name": "Deep point", "abbr": "DPT", "x": 92, "y": 60, "side": "off", "zone": "outfield", "description": "Deep square on the off side."},
+    {"name": "Third man", "abbr": "TM", "x": 82, "y": 90, "side": "off", "zone": "outfield", "description": "Deep behind the slips on the off side."},
+    {"name": "Fly slip", "abbr": "FS", "x": 76, "y": 92, "side": "off", "zone": "outfield", "description": "Deep behind the slip cordon, for edges that fly."},
+    {"name": "Long stop", "abbr": "LS", "x": 50, "y": 96, "side": "straight", "zone": "outfield", "description": "Directly behind the wicketkeeper, near the boundary. Rare in the modern game."}
+  ]
+}

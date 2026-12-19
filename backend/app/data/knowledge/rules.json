@@ -1,0 +1,142 @@
+{
+  "references": [
+    {"title": "MCC Laws of Cricket (2017 Code, 3rd Edition 2022)", "url": "https://www.lords.org/mcc/laws-of-cricket/"},
+    {"title": "ICC Playing Conditions", "url": "https://www.icc-cricket.com/"},
+    {"title": "Duckworth-Lewis-Stern method explained by its inventors", "url": "https://www.espncricinfo.com/"}
+  ],
+  "sections": [
+    {
+      "slug": "batting",
+      "title": "Batting",
+      "summary": "The batting side scores runs by running between the wickets or hitting the ball to the boundary (4 runs for a boundary along the ground, 6 runs for clearing it on the full). Batters change ends on odd runs and at the end of each over. A batter can only be dismissed while the ball is in play.",
+      "key_points": [
+        "Each over is six legal balls.",
+        "Two batters are at the crease at any time.",
+        "A boundary counts 4 if it touches the ground first, 6 if it crosses on the full.",
+        "Runs can be scored from extras as well as off the bat."
+      ],
+      "reference": "MCC Laws 18–23 (scoring runs) and 25–26 (batting)."
+    },
+    {
+      "slug": "bowling",
+      "title": "Bowling",
+      "summary": "A bowler delivers six legal balls per over. The same bowler cannot bowl two consecutive overs. A delivery is illegal if it is a no ball (for example overstepping the popping crease) or a wide (outside the batter's reach).",
+      "key_points": [
+        "The arm must straighten by no more than the permitted tolerance (15 degrees for most bowlers) when viewed in real time by the umpire.",
+        "A no ball generally scores 1 run plus any runs scored off it, and the next ball is a free hit in limited-overs cricket.",
+        "A wide scores 1 run and is not counted as a ball faced by the batter."
+      ],
+      "reference": "MCC Laws 17 (over), 21 (no ball), 22 (wide)."
+    },
+    {
+      "slug": "dismissals",
+      "title": "Dismissals",
+      "summary": "The 2017 Code, as amended in 2022, lists nine modes of dismissal: bowled, caught, leg before wicket, run out, stumped, hit wicket, hit the ball twice, obstructing the field, and timed out. Handled the ball was merged into obstructing the field when the 2017 Code took effect.",
+      "key_points": [
+        "Caught: the ball is held by a fielder (or bowler) before it touches the ground.",
+        "LBW: the ball would have hit the stumps, in the umpire's judgement, and the conditions in Law 36 are met.",
+        "Stumped: the wicketkeeper puts down the stumps with the batter out of his ground, not attempting a run, off a delivery that is not a no ball.",
+        "Run out: the stumps are put down while the batters are out of their ground; this can happen on any ball.",
+        "Timed out: the incoming batter must be ready to face within 2 minutes of the previous dismissal."
+      ],
+      "reference": "MCC Laws 32–39."
+    },
+    {
+      "slug": "extras",
+      "title": "Extras",
+      "summary": "Runs not scored off the bat: no ball, wide, bye and leg bye, plus penalty runs awarded for certain offences.",
+      "key_points": [
+        "Byes are runs from a legal ball the batter did not hit.",
+        "Leg byes are runs off the batter's body with the pad or shirt, when the batter has attempted to play the ball or tried to avoid it.",
+        "Byes and leg byes are not charged to the bowler's figures; wides and no balls are."
+      ],
+      "reference": "MCC Laws 23.2, 21.10, 22.6."
+    },
+    {
+      "slug": "powerplays",
+      "title": "Powerplays and fielding restrictions",
+      "summary": "Fielding restrictions limit fielders outside the 30-yard circle. Under ICC conditions in men's T20 internationals, two fielders may be outside the circle during the first six overs (the powerplay) and up to five afterwards. In ODIs: two outside for overs 1–10, four for overs 11–40, and five for overs 41–50.",
+      "key_points": [
+        "In T20 internationals there is a single six-over powerplay.",
+        "Overs here are counted as the 1st over, etc. In deliveries stored by KRIKORA over numbers are 0-indexed (over 0 = the first over).",
+        "Playing conditions vary by competition, so the competition's regulations take precedence."
+      ],
+      "reference": "ICC Men's T20I and ODI Playing Conditions (fielding restrictions)."
+    },
+    {
+      "slug": "overs-and-innings",
+      "title": "Overs, innings and declarations",
+      "summary": "A limited-overs innings ends when the overs are exhausted or all 10 wickets fall. In Test cricket each side bats twice, and a captain may declare the innings closed.",
+      "key_points": [
+        "A tied match is not a draw: in Test cricket a tie is when the scores are level with the last wicket falling.",
+        "A draw means the match ends without a result because time ran out.",
+        "No result means the match was abandoned or cancelled."
+      ],
+      "reference": "MCC Law 13 (innings), Law 14 (follow-on and declarations)."
+    },
+    {
+      "slug": "follow-on",
+      "title": "The follow-on",
+      "summary": "In a two-innings match a captain can require the opposition to bat again immediately. In a five-day Test the follow-on can be enforced with a first-innings lead of at least 200 runs; the figure is 150 for three- and four-day matches and 75 for two-day matches.",
+      "key_points": [
+        "The lead is counted from first-innings runs.",
+        "The opposing captain has no choice if the follow-on is enforced."
+      ],
+      "reference": "MCC Law 14.1.2."
+    },
+    {
+      "slug": "tie-breakers",
+      "title": "Tie-breakers: Super Over",
+      "summary": "In limited-overs matches tied after the regular innings, the ICC playing conditions use a Super Over: each team bats for one over and the team scoring more runs off that over wins. If it is still tied, further Super Overs are played until there is a winner.",
+      "key_points": [
+        "The boundary-count tie-breaker was removed from ICC competitions after the 2019 Men's Cricket World Cup final.",
+        "Competition regulations may define their own tie-break."
+      ],
+      "reference": "ICC Playing Conditions (Super Over)."
+    },
+    {
+      "slug": "dls",
+      "title": "The Duckworth-Lewis-Stern (DLS) method",
+      "summary": "When rain or other interruption reduces play, DLS sets a revised target. It is based on the resources available to the batting team: overs remaining and wickets in hand. The method uses a mathematical table of average runs obtainable from each resource state, so the team batting second is not unfairly judged on the batting team's score alone.",
+      "key_points": [
+        "A par score can be set at any point; the target is par + 1.",
+        "DLS Standard Edition applies when the interruption happens at the end of an innings and all overs are available to one side.",
+        "DLS Professional Edition handles interruptions while both sides are bowling.",
+        "KRIKORA does not calculate DLS targets or par scores."
+      ],
+      "reference": "Duckworth & Lewis (1998); ICC Playing Conditions. See also the DLS tables published in an official scoring reference."
+    },
+    {
+      "slug": "formats",
+      "title": "Match formats",
+      "summary": "Test cricket is played over up to five days with two innings per side. One-day cricket (ODI) gives each side a single innings of 50 overs. Twenty20 gives each side a single innings of 20 overs. Shorter forms such as T10 use one innings of 10 overs.",
+      "key_points": [
+        "A Test draws can occur when time runs out; limited-overs matches cannot be drawn, only tied or abandoned.",
+        "Fielding restrictions are defined by the format's playing conditions.",
+        "The over is six balls in these formats unless a competition says otherwise."
+      ],
+      "reference": "MCC Laws; ICC Playing Conditions."
+    },
+    {
+      "slug": "reviews",
+      "title": "DLS-free basics: player reviews (DRS)",
+      "summary": "Each team may ask the umpire to review a decision using the Decision Review System. Under ICC conditions, teams have two reviews per innings in Tests and ODIs and one review per innings in T20 internationals; a lost review is used, and a successful review is retained.",
+      "key_points": [
+        "A review is checked with ball tracking, ultra-edge and/or slow-motion replays depending on the available technology.",
+        "The on-field umpire's decision is overturned only if there is a clear error.",
+        "KRIKORA has no tracking data and does not simulate DRS."
+      ],
+      "reference": "ICC Playing Conditions (DRS); MCC Law 2.2."
+    },
+    {
+      "slug": "umpiring-basics",
+      "title": "Umpiring basics",
+      "summary": "Two on-field umpires work at the striker's end and at square leg, with a third (TV) umpire in international matches. The striker's end umpire judges LBW and caught-behind decisions; square-leg judgements include run outs at the striker's end and wides.",
+      "key_points": [
+        "Signals: out, wide, no ball, bye, leg bye, boundary four, boundary six, and others are given with standard umpire signals.",
+        "A dead ball stops play; the ball is automatically dead when it settles with the keeper or a boundary is scored."
+      ],
+      "reference": "MCC Laws 2 (umpires), 20.1 (dead ball), 21–22."
+    }
+  ]
+}

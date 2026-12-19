@@ -1,0 +1,97 @@
+{
+  "meta": {"data_version": "1.3.0", "created": "2026-01-10", "revision": 1},
+  "_note": "SYNTHETIC test fixture. Not real match data. Written by the KRIKORA project for deterministic unit tests only.",
+  "info": {
+    "balls_per_over": 6,
+    "city": "Testville",
+    "dates": ["2026-01-10"],
+    "event": {"match_number": 1, "name": "Synthetic T20 Cup"},
+    "gender": "male",
+    "match_type": "T20",
+    "overs": 2,
+    "officials": {"umpires": ["U One"]},
+    "outcome": {"by": {"wickets": 10}, "winner": "Beta XI"},
+    "player_of_match": ["Eshan"],
+    "players": {
+      "Alpha XI": ["Aarav", "Biren", "Chetan", "Dev"],
+      "Beta XI": ["Eshan", "Farid", "Gagan", "Hari"]
+    },
+    "registry": {
+      "people": {
+        "Aarav": "a0000001", "Biren": "a0000002", "Chetan": "a0000003", "Dev": "a0000004",
+        "Eshan": "b0000001", "Farid": "b0000002", "Gagan": "b0000003", "Hari": "b0000004"
+      },
+      "venues": {"Test Oval": "v0000001"}
+    },
+    "season": "2026",
+    "team_type": "club",
+    "teams": ["Alpha XI", "Beta XI"],
+    "toss": {"decision": "bat", "winner": "Alpha XI"},
+    "venue": "Test Oval"
+  },
+  "innings": [
+    {
+      "team": "Alpha XI",
+      "overs": [
+        {
+          "over": 0,
+          "deliveries": [
+            {"actual_delivery": "0.1", "batter": "Aarav", "bowler": "Eshan", "non_striker": "Biren", "runs": {"batter": 1, "extras": 0, "total": 1}},
+            {"actual_delivery": "0.2", "batter": "Biren", "bowler": "Eshan", "non_striker": "Aarav", "runs": {"batter": 4, "extras": 0, "total": 4}},
+            {"actual_delivery": "0.3", "batter": "Biren", "bowler": "Eshan", "non_striker": "Aarav", "runs": {"batter": 0, "extras": 1, "total": 1}, "extras": {"wides": 1}},
+            {"actual_delivery": "0.4", "batter": "Biren", "bowler": "Eshan", "non_striker": "Aarav", "runs": {"batter": 6, "extras": 0, "total": 6}},
+            {"actual_delivery": "0.5", "batter": "Biren", "bowler": "Eshan", "non_striker": "Aarav", "runs": {"batter": 0, "extras": 0, "total": 0}},
+            {"actual_delivery": "0.6", "batter": "Biren", "bowler": "Eshan", "non_striker": "Aarav", "runs": {"batter": 0, "extras": 0, "total": 0}, "wickets": [{"kind": "bowled", "player_out": "Biren"}]},
+            {"actual_delivery": "0.7", "batter": "Chetan", "bowler": "Eshan", "non_striker": "Aarav", "runs": {"batter": 1, "extras": 1, "total": 2}, "extras": {"noballs": 1}}
+          ]
+        },
+        {
+          "over": 1,
+          "deliveries": [
+            {"actual_delivery": "1.1", "batter": "Aarav", "bowler": "Farid", "non_striker": "Chetan", "runs": {"batter": 1, "extras": 0, "total": 1}},
+            {"actual_delivery": "1.2", "batter": "Chetan", "bowler": "Farid", "non_striker": "Aarav", "runs": {"batter": 2, "extras": 0, "total": 2}},
+            {"actual_delivery": "1.3", "batter": "Chetan", "bowler": "Farid", "non_striker": "Aarav", "runs": {"batter": 0, "extras": 0, "total": 0}},
+            {"actual_delivery": "1.4", "batter": "Chetan", "bowler": "Farid", "non_striker": "Aarav", "runs": {"batter": 1, "extras": 0, "total": 1}},
+            {"actual_delivery": "1.5", "batter": "Aarav", "bowler": "Farid", "non_striker": "Chetan", "runs": {"batter": 0, "extras": 0, "total": 0}},
+            {"actual_delivery": "1.6", "batter": "Aarav", "bowler": "Farid", "non_striker": "Chetan", "runs": {"batter": 1, "extras": 0, "total": 1}}
+          ]
+        },
+        {
+          "over": 2,
+          "deliveries": [
+            {"actual_delivery": "2.1", "batter": "Chetan", "bowler": "Gagan", "non_striker": "Aarav", "runs": {"batter": 0, "extras": 0, "total": 0}},
+            {"actual_delivery": "2.2", "batter": "Chetan", "bowler": "Gagan", "non_striker": "Aarav", "runs": {"batter": 4, "extras": 0, "total": 4}},
+            {"actual_delivery": "2.3", "batter": "Chetan", "bowler": "Gagan", "non_striker": "Aarav", "runs": {"batter": 0, "extras": 0, "total": 0}},
+            {"actual_delivery": "2.4", "batter": "Chetan", "bowler": "Gagan", "non_striker": "Aarav", "runs": {"batter": 1, "extras": 0, "total": 1}},
+            {"actual_delivery": "2.5", "batter": "Aarav", "bowler": "Gagan", "non_striker": "Chetan", "runs": {"batter": 0, "extras": 0, "total": 0}, "wickets": [{"kind": "run out", "player_out": "Aarav", "fielders": [{"name": "Hari"}]}]},
+            {"actual_delivery": "2.6", "batter": "Dev", "bowler": "Gagan", "non_striker": "Chetan", "runs": {"batter": 0, "extras": 0, "total": 0}, "wickets": [{"kind": "caught", "player_out": "Dev", "fielders": [{"name": "Farid"}]}]}
+          ]
+        }
+      ]
+    },
+    {
+      "team": "Beta XI",
+      "overs": [
+        {
+          "over": 0,
+          "deliveries": [
+            {"actual_delivery": "0.1", "batter": "Eshan", "bowler": "Aarav", "non_striker": "Farid", "runs": {"batter": 6, "extras": 0, "total": 6}},
+            {"actual_delivery": "0.2", "batter": "Eshan", "bowler": "Aarav", "non_striker": "Farid", "runs": {"batter": 4, "extras": 0, "total": 4}},
+            {"actual_delivery": "0.3", "batter": "Eshan", "bowler": "Aarav", "non_striker": "Farid", "runs": {"batter": 1, "extras": 0, "total": 1}},
+            {"actual_delivery": "0.4", "batter": "Farid", "bowler": "Aarav", "non_striker": "Eshan", "runs": {"batter": 2, "extras": 0, "total": 2}},
+            {"actual_delivery": "0.5", "batter": "Farid", "bowler": "Aarav", "non_striker": "Eshan", "runs": {"batter": 0, "extras": 0, "total": 0}},
+            {"actual_delivery": "0.6", "batter": "Farid", "bowler": "Aarav", "non_striker": "Eshan", "runs": {"batter": 1, "extras": 0, "total": 1}}
+          ]
+        },
+        {
+          "over": 1,
+          "deliveries": [
+            {"actual_delivery": "1.1", "batter": "Eshan", "bowler": "Biren", "non_striker": "Farid", "runs": {"batter": 4, "extras": 0, "total": 4}},
+            {"actual_delivery": "1.2", "batter": "Eshan", "bowler": "Biren", "non_striker": "Farid", "runs": {"batter": 6, "extras": 0, "total": 6}},
+            {"actual_delivery": "1.3", "batter": "Eshan", "bowler": "Biren", "non_striker": "Farid", "runs": {"batter": 1, "extras": 0, "total": 1}}
+          ]
+        }
+      ]
+    }
+  ]
+}
