@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     environment: str = "development"
 
     # PostgreSQL is the primary database. SQLite is supported for tests and
-    # zero-setup local runs. Deployed by the KRIKORA auto-update system.
+    # zero-setup local runs. Live changes reach the server through the auto-update pipeline.
     database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5432/krikora"
     sql_echo: bool = False
 
