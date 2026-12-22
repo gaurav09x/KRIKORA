@@ -34,7 +34,7 @@ journalctl -u krikora-tunnel -n 200 --no-pager | grep -oE 'https://[a-z0-9-]+\.t
 
 Flow: change code on the Windows PC -> PC task commits and pushes `main` -> laptop pulls and restarts safely.
 
-- **Windows PC:** Task Scheduler task `KRIKORA Auto Deploy` runs `scripts/auto_deploy.ps1` every 2 minutes. If `backend/app`, `requirements.txt` or `data/manifests` changed, it commits and pushes to GitHub `main`. Log: `logs/auto_deploy.log`.
+- **Windows PC:** a hidden logon loop (`scripts/auto_deploy_loop.vbs`, started at logon by the `KRIKORA Auto Deploy` value in `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`) runs `scripts/auto_deploy.ps1` every 2 minutes. If `backend/app`, `requirements.txt` or `data/manifests` changed, it commits and pushes to GitHub `main`. Log: `logs/auto_deploy.log`. To stop it: remove that Run value and end `wscript.exe` in Task Manager. To run it now: `powershell -ExecutionPolicy Bypass -File scripts/auto_deploy.ps1`.
 - **Old laptop:** `krikora-update.timer` runs `/home/vortex/krikora/auto-update.sh` every minute. It fetches GitHub `main`. If the commit is new (different from `/home/vortex/krikora/.deployed_commit`), it:
   1. copies `backend/app`, `requirements.txt` and `data/manifests` from the new commit,
   2. installs packages with `uv` if `requirements.txt` changed,
