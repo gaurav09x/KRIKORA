@@ -1,0 +1,8 @@
+{
+  "version_code": 2,
+  "version_name": "1.1.0",
+  "published_at": "2026-12-22",
+  "sha256": "",
+  "size_bytes": 0,
+  "notes": "New home screen: live score cards that move left in priority order (international matches first), plus Upcoming and Recent results sections with filters and Show more. New permanent server address. The app now checks for updates when it starts."
+}
