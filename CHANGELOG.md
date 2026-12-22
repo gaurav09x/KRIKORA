@@ -3,6 +3,8 @@
 ## 22 Dec 2026 — Permanent server, auto update and in-app updates
 
 ### Server
+- Fixed public HTTPS address: `https://underdone-zealous-self.ngrok-free.dev` (ngrok free static domain, `krikora-ngrok.service`). Cloudflared quick tunnel disabled.
+- New endpoints `GET /api/v1/app/release` and `GET /api/v1/app/download` serve the APK for in-app updates.
 - KRIKORA API now runs permanently on the old Ubuntu laptop (`192.168.1.2`):
   PostgreSQL 18 with the full database, Python 3.11 venv, systemd services for
   the API and the tunnel, lid-close suspend off, UFW allows port 8000 on the LAN.

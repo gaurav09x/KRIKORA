@@ -1,0 +1,15 @@
+[Unit]
+Description=KRIKORA public tunnel (ngrok static domain)
+After=network-online.target krikora-api.service
+Wants=network-online.target krikora-api.service
+
+[Service]
+Type=simple
+User=vortex
+Group=vortex
+ExecStart=/usr/local/bin/ngrok http 8000 --url=https://underdone-zealous-self.ngrok-free.dev --log stdout --log-level info
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

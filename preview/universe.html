@@ -111,7 +111,7 @@ body[data-theme="light"] .phone{border-color:#c9d2db}
   <aside class="sidebar">
     <h2>Features</h2>
     <ol id="featureList"></ol>
-    <p class="hint">Click a feature to open it in the phone frame. Use the back arrow in the phone header to return to the hub. Data comes live from the KRIKORA API on this laptop (boat-pregnancy-style-scanners.trycloudflare.com).</p>
+    <p class="hint">Click a feature to open it in the phone frame. Use the back arrow in the phone header to return to the hub. Data comes live from the KRIKORA API on this laptop (underdone-zealous-self.ngrok-free.dev).</p>
   </aside>
   <section class="stage">
     <div class="phone">
@@ -125,12 +125,14 @@ body[data-theme="light"] .phone{border-color:#c9d2db}
   </section>
 </main>
 <script>
-const API_HOSTS = ['https://boat-pregnancy-style-scanners.trycloudflare.com'];
+const API_HOSTS = ['https://underdone-zealous-self.ngrok-free.dev'];
 let API = API_HOSTS[0] + '/api/v1/';
 const CACHE_PREFIX = 'krikora_preview_v1_';
 
 async function api(path, opts) {
-  const res = await fetch(API + path, opts);
+  const o = Object.assign({}, opts || {});
+  o.headers = Object.assign({ 'ngrok-skip-browser-warning': 'true' }, o.headers || {});
+  const res = await fetch(API + path, o);
   if (!res.ok) {
     let msg = 'The server answered with an error (' + res.status + ').';
     try { const j = await res.json(); if (j && j.error && j.error.message) msg = j.error.message; } catch (e) {}

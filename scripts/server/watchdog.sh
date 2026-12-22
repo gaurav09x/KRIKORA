@@ -14,13 +14,22 @@ if ! curl -fsS -m 5 http://127.0.0.1:8000/api/v1/health >/dev/null 2>&1; then
   fi
 fi
 
-if ! systemctl is-active --quiet krikora-tunnel.service; then
-  $LOG "tunnel service is not active, restarting krikora-tunnel"
-  systemctl restart krikora-tunnel.service
+TUNNEL_UNIT=krikora-ngrok.service
+systemctl list-unit-files krikora-ngrok.service >/dev/null 2>&1 || TUNNEL_UNIT=krikora-tunnel.service
+if ! systemctl is-active --quiet "$TUNNEL_UNIT"; then
+  $LOG "tunnel service is not active, restarting $TUNNEL_UNIT"
+  systemctl restart "$TUNNEL_UNIT"
   exit 0
 fi
 
-URL=$(journalctl -u krikora-tunnel -n 500 --no-pager 2>/dev/null | grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' | tail -1)
+URL_FILE=/home/vortex/krikora/public_url.txt
+URL=""
+if [ -f "$URL_FILE" ]; then
+  URL=$(head -1 "$URL_FILE" | tr -d '[:space:]')
+fi
+if [ -z "$URL" ]; then
+  URL=$(journalctl -u krikora-tunnel -n 500 --no-pager 2>/dev/null | grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' | tail -1)
+fi
 if [ -z "$URL" ]; then
   exit 0
 fi
@@ -32,7 +41,7 @@ fails=$(cat "$TUNNEL_FAILS" 2>/dev/null || echo 0)
 fails=$((fails + 1))
 echo "$fails" > "$TUNNEL_FAILS"
 if [ "$fails" -ge 3 ]; then
-  $LOG "public tunnel $URL failed $fails checks, restarting krikora-tunnel"
+  $LOG "public tunnel $URL failed $fails checks, restarting $TUNNEL_UNIT"
   rm -f "$TUNNEL_FAILS"
-  systemctl restart krikora-tunnel.service
+  systemctl restart "$TUNNEL_UNIT"
 fi

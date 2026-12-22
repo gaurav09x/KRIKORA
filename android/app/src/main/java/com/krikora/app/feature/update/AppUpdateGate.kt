@@ -122,7 +122,7 @@ class AppUpdateViewModel(private val container: AppContainer, private val appCon
         val dir = File(appContext.filesDir, "updates").apply { mkdirs() }
         val part = File(dir, "krikora-update.apk.part")
         val out = File(dir, "krikora-update.apk")
-        val request = Request.Builder().url(url).build()
+        val request = Request.Builder().url(url).header("ngrok-skip-browser-warning", "true").build()
         http.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IllegalStateException("HTTP ${response.code}")
             val body = response.body ?: throw IllegalStateException("Empty response")

@@ -13,6 +13,9 @@ import java.util.concurrent.TimeUnit
 class ApiProvider(private val preferences: UserPreferences, private val json: Json) {
 
     private val client = OkHttpClient.Builder()
+        .addInterceptor { chain ->
+            chain.proceed(chain.request().newBuilder().header("ngrok-skip-browser-warning", "true").build())
+        }
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)

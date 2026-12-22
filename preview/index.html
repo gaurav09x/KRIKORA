@@ -200,10 +200,10 @@ button { font-family: inherit; }
   <div class="screen" id="screen"></div>
   <nav class="navbar" id="navbar"></nav>
 </div>
-<div class="page-foot">Live data from the KRIKORA API · boat-pregnancy-style-scanners.trycloudflare.com · Browser preview of the Android app</div>
+<div class="page-foot">Live data from the KRIKORA API · underdone-zealous-self.ngrok-free.dev · Browser preview of the Android app</div>
 <div class="toast" id="toast"></div>
 <script>
-const API = 'https://boat-pregnancy-style-scanners.trycloudflare.com/api/v1';
+const API = 'https://underdone-zealous-self.ngrok-free.dev/api/v1';
 const ATTRIBUTION = 'Match data provided by Cricsheet (https://cricsheet.org), licensed under ODC-By 1.0. Historical scorecards (1980 onward, no ball-by-ball) from the community dataset by Bhuvanesh Prasad (Kaggle / Hugging Face), declared Apache 2.0.';
 
 // ------------------------------------------------------------------ helpers
@@ -349,7 +349,7 @@ async function get(path, params) {
   });
   const key = url.toString();
   if (cache.has(key)) return cache.get(key);
-  const p = fetch(url.toString()).then(r => {
+  const p = fetch(url.toString(), { headers: { 'ngrok-skip-browser-warning': 'true' } }).then(r => {
     if (!r.ok) throw new Error('The API answered with error ' + r.status + '.');
     setApi(true, 'Local API connected');
     return r.json();
@@ -401,7 +401,7 @@ function chartBars(points, color) {
   return out;
 }
 async function post(path, body) {
-  const r = await fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const r = await fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' }, body: JSON.stringify(body) });
   if (!r.ok) throw new Error('The API answered with error ' + r.status + '.');
   setApi(true, 'Local API connected');
   return r.json();
@@ -915,7 +915,7 @@ function renderProfile() {
     '<div class="pills-row" style="padding-left:0;padding-right:0">' + spill('System', true, '', '') + spill('Dark', false, '', '') + spill('Light', false, '', '') + '</div>' +
     '<div class="label-sm" style="margin-top:4px">This preview uses the dark design. Theme switching is on the phone.</div></div>';
   out += '<div class="pad-x"><div class="section-title">Server (this PC)</div><div class="card">' +
-    kv('Address', 'https://boat-pregnancy-style-scanners.trycloudflare.com') + kv('Status', document.getElementById('apiStatus') ? document.getElementById('apiStatus').textContent : '—') + '</div></div>';
+    kv('Address', 'https://underdone-zealous-self.ngrok-free.dev') + kv('Status', document.getElementById('apiStatus') ? document.getElementById('apiStatus').textContent : '—') + '</div></div>';
   out += '<div class="pad-x"><div class="section-title">Live scoring</div>' + liveDisabledCard(live) + '</div>';
   out += '<div class="pad-x"><div class="section-title">Data</div><div class="card">' +
     kv('Source', 'Cricsheet + historical scorecards (1980+)') + kv('Licence', 'ODC-By 1.0 · Apache 2.0 (declared)') + kv('Statistics', 'From stored matches only') +

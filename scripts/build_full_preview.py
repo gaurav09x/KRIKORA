@@ -10,7 +10,7 @@ Adds to the base app:
   - Home quick cards: "Cricket Universe" and "Live scores" (when live is on)
   - Cricket Universe hub + the 15 tools (scoped styles under .ku)
   - Live Scores screen (live matches + next 7 days fixtures from the API)
-  - API host: public HTTPS tunnel (boat-pregnancy-style-scanners.trycloudflare.com)
+  - API host: public HTTPS tunnel (underdone-zealous-self.ngrok-free.dev)
 
 Run from the project root:  python scripts/build_full_preview.py
 """
@@ -77,7 +77,9 @@ def main() -> None:
 // =====================================================================
 const KU = (() => {
   async function api(path, opts) {
-    const res = await fetch(API + '/' + path, opts);
+    const o = Object.assign({}, opts || {});
+    o.headers = Object.assign({ 'ngrok-skip-browser-warning': 'true' }, o.headers || {});
+    const res = await fetch(API + '/' + path, o);
     if (!res.ok) {
       let msg = 'The server answered with an error (' + res.status + ').';
       try { const j = await res.json(); if (j && j.error && j.error.message) msg = j.error.message; } catch (e) {}
@@ -198,9 +200,9 @@ function renderLiveDetail(d) {
 }
 
 async function chooseApi() {
-  for (const host of ['https://boat-pregnancy-style-scanners.trycloudflare.com']) {
+  for (const host of ['https://underdone-zealous-self.ngrok-free.dev']) {
     try {
-      const r = await fetch(host + '/api/v1/health');
+      const r = await fetch(host + '/api/v1/health', { headers: { 'ngrok-skip-browser-warning': 'true' } });
       if (r.ok) {
         API = host + '/api/v1';
         setApi(true, 'Local API connected · ' + host.replace('http://', ''));
@@ -444,8 +446,8 @@ async function loadHome() {
     # 1. API base: LAN first, fallback handled by chooseApi()
     full = replace_once(
         full,
-        "const API = 'https://boat-pregnancy-style-scanners.trycloudflare.com/api/v1';",
-        "let API = 'https://boat-pregnancy-style-scanners.trycloudflare.com/api/v1';",
+        "const API = 'https://underdone-zealous-self.ngrok-free.dev/api/v1';",
+        "let API = 'https://underdone-zealous-self.ngrok-free.dev/api/v1';",
     )
     full = replace_once(
         full,
@@ -459,8 +461,8 @@ async function loadHome() {
     )
     full = replace_once(
         full,
-        'Live data from the KRIKORA API · boat-pregnancy-style-scanners.trycloudflare.com · Browser preview of the Android app',
-        'Live data from the KRIKORA API (boat-pregnancy-style-scanners.trycloudflare.com) · Browser preview of the full Android app',
+        'Live data from the KRIKORA API · underdone-zealous-self.ngrok-free.dev · Browser preview of the Android app',
+        'Live data from the KRIKORA API (underdone-zealous-self.ngrok-free.dev) · Browser preview of the full Android app',
     )
 
     # 2. CSS
