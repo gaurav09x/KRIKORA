@@ -1,5 +1,29 @@
 # CHANGELOG
 
+## 22 Dec 2026 — Permanent server, auto update and in-app updates
+
+### Server
+- KRIKORA API now runs permanently on the old Ubuntu laptop (`192.168.1.2`):
+  PostgreSQL 18 with the full database, Python 3.11 venv, systemd services for
+  the API and the tunnel, lid-close suspend off, UFW allows port 8000 on the LAN.
+- Auto update: a hidden logon loop on the Windows PC (`scripts/auto_deploy_loop.vbs`)
+  commits and pushes deploy changes to GitHub `main` every 2 minutes. On the
+  laptop `krikora-update.timer` pulls GitHub every minute, swaps in the new
+  backend, restarts the API, checks `/api/v1/health` and rolls back on failure.
+  `.env`, `data/models` and `data/reports` are never overwritten.
+- Watchdog: `krikora-watchdog.timer` restarts `krikora-api` if the local API is
+  down and restarts `krikora-tunnel` after 3 failed public checks.
+- New endpoints `GET /api/v1/app/release` and `GET /api/v1/app/download`.
+
+### Android app (v1.1.0)
+- In-app update check on start: compares the installed version with the server
+  release and offers to download and install a newer APK (Android asks for
+  install confirmation and the install permission).
+- `versionCode` 2, `versionName` 1.1.0. New default server address.
+
+### Docs
+- New `docs/SERVER.md` with server layout, auto-update flow and limits.
+
 ## 18 Dec 2026 — Home page live, upcoming and recent sections
 
 ### Backend (FastAPI)

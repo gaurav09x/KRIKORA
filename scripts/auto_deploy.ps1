@@ -12,7 +12,7 @@ function Write-Log($msg) {
 }
 try {
     Set-Location $repo
-    $paths = @("backend/app", "requirements.txt", "data/manifests")
+    $paths = @("backend/app", "requirements.txt", "data/manifests", "data/app_release.json")
     $st = & $git status --porcelain -- @paths 2>$null
     if (-not $st) { exit 0 }
     & $git add -A -- @paths 2>$null | Out-Null

@@ -7,6 +7,18 @@ import kotlinx.serialization.json.JsonElement
 // All API DTOs mirror backend/app/services payloads (snake_case JSON).
 
 @Serializable
+data class AppRelease(
+    @SerialName("version_code") val versionCode: Int = 0,
+    @SerialName("version_name") val versionName: String = "",
+    @SerialName("download_path") val downloadPath: String = "",
+    @SerialName("download_available") val downloadAvailable: Boolean = false,
+    val sha256: String = "",
+    @SerialName("size_bytes") val sizeBytes: Long = 0,
+    val notes: String = "",
+    @SerialName("published_at") val publishedAt: String? = null,
+)
+
+@Serializable
 data class NamedRef(val id: Int? = null, val name: String? = null, val country: String? = null)
 
 @Serializable

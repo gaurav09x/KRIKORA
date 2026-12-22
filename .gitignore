@@ -19,6 +19,7 @@ venv/
 data/raw/
 data/reports/
 data/models/
+data/releases/
 data/*.db
 logs/
 *.log
