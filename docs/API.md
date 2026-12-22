@@ -21,6 +21,8 @@ Interactive docs: `http://127.0.0.1:8000/docs` (OpenAPI JSON at `/openapi.json`)
 | GET | `/` | Brand, tagline, attribution, `live_scoring_enabled: false` |
 | GET | `/api/v1/health` | Status and counts (matches, players, sources) |
 | GET | `/api/v1/config/brand` | Brand config (one place to change the name) |
+| GET | `/api/v1/app/release` | Latest Android release info: `version_code`, `version_name`, `download_path`, `download_available`, `sha256`, `size_bytes`, `notes`, `published_at` |
+| GET | `/api/v1/app/download` | Latest APK package (`application/vnd.android.package-archive`); 404 until the APK is placed on the server |
 
 ### Matches
 | Method | Path | Query / notes |

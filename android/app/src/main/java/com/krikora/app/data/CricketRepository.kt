@@ -4,6 +4,7 @@ import com.krikora.app.core.AppConfig
 import com.krikora.app.core.db.CacheDao
 import com.krikora.app.core.db.CacheEntity
 import com.krikora.app.core.network.ApiProvider
+import com.krikora.app.core.network.AppRelease
 import com.krikora.app.core.network.BrandConfig
 import com.krikora.app.core.network.ChasePrediction
 import com.krikora.app.core.network.ChaseRequest
@@ -300,4 +301,7 @@ class CricketRepository(
     }
 
     suspend fun lastSyncAt(): Long? = cache.lastUpdatedAt()
+
+    // ----------------------------------------------------------- app update
+    suspend fun appRelease(): AppRelease = apiProvider.api().appRelease()
 }

@@ -17,6 +17,9 @@ interface KrikoraApi {
     @GET("api/v1/health")
     suspend fun health(): Map<String, String>
 
+    @GET("api/v1/app/release")
+    suspend fun appRelease(): AppRelease
+
     @GET("api/v1/live/status")
     suspend fun liveStatus(): LiveStatus
 
