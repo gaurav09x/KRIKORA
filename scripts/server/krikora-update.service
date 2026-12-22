@@ -1,0 +1,10 @@
+[Unit]
+Description=KRIKORA auto update from GitHub
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=vortex
+Group=vortex
+ExecStart=/home/vortex/krikora/auto-update.sh

@@ -1,0 +1,7 @@
+[Unit]
+Description=KRIKORA API and tunnel watchdog
+After=network-online.target krikora-api.service
+
+[Service]
+Type=oneshot
+ExecStart=/home/vortex/krikora/watchdog.sh

@@ -1,0 +1,11 @@
+[Unit]
+Description=KRIKORA watchdog every minute
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=60s
+AccuracySec=10s
+Unit=krikora-watchdog.service
+
+[Install]
+WantedBy=timers.target
