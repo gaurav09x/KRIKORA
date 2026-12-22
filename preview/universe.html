@@ -130,7 +130,9 @@ let API = API_HOSTS[0] + '/api/v1/';
 const CACHE_PREFIX = 'krikora_preview_v1_';
 
 async function api(path, opts) {
-  const res = await fetch(API + path, opts);
+  const o = Object.assign({}, opts || {});
+  o.headers = Object.assign({ 'ngrok-skip-browser-warning': 'true' }, o.headers || {});
+  const res = await fetch(API + path, o);
   if (!res.ok) {
     let msg = 'The server answered with an error (' + res.status + ').';
     try { const j = await res.json(); if (j && j.error && j.error.message) msg = j.error.message; } catch (e) {}

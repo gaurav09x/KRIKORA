@@ -273,7 +273,7 @@ button { font-family: inherit; }
   <div class="screen" id="screen"></div>
   <nav class="navbar" id="navbar"></nav>
 </div>
-<div class="page-foot">Live data from the local KRIKORA API (underdone-zealous-self.ngrok-free.dev) · Browser preview of the full Android app</div>
+<div class="page-foot">Live data from the KRIKORA API (underdone-zealous-self.ngrok-free.dev) · Browser preview of the full Android app</div>
 <div class="toast" id="toast"></div>
 <script>
 let API = 'https://underdone-zealous-self.ngrok-free.dev/api/v1';
@@ -422,7 +422,7 @@ async function get(path, params) {
   });
   const key = url.toString();
   if (cache.has(key)) return cache.get(key);
-  const p = fetch(url.toString()).then(r => {
+  const p = fetch(url.toString(), { headers: { 'ngrok-skip-browser-warning': 'true' } }).then(r => {
     if (!r.ok) throw new Error('The API answered with error ' + r.status + '.');
     setApi(true, 'Local API connected');
     return r.json();
@@ -474,7 +474,7 @@ function chartBars(points, color) {
   return out;
 }
 async function post(path, body) {
-  const r = await fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const r = await fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' }, body: JSON.stringify(body) });
   if (!r.ok) throw new Error('The API answered with error ' + r.status + '.');
   setApi(true, 'Local API connected');
   return r.json();
@@ -1660,7 +1660,9 @@ function goBack() {
 // =====================================================================
 const KU = (() => {
   async function api(path, opts) {
-    const res = await fetch(API + '/' + path, opts);
+    const o = Object.assign({}, opts || {});
+    o.headers = Object.assign({ 'ngrok-skip-browser-warning': 'true' }, o.headers || {});
+    const res = await fetch(API + '/' + path, o);
     if (!res.ok) {
       let msg = 'The server answered with an error (' + res.status + ').';
       try { const j = await res.json(); if (j && j.error && j.error.message) msg = j.error.message; } catch (e) {}
@@ -2195,7 +2197,7 @@ function renderLiveDetail(d) {
 async function chooseApi() {
   for (const host of ['https://underdone-zealous-self.ngrok-free.dev']) {
     try {
-      const r = await fetch(host + '/api/v1/health');
+      const r = await fetch(host + '/api/v1/health', { headers: { 'ngrok-skip-browser-warning': 'true' } });
       if (r.ok) {
         API = host + '/api/v1';
         setApi(true, 'Local API connected · ' + host.replace('http://', ''));

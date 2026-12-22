@@ -77,7 +77,9 @@ def main() -> None:
 // =====================================================================
 const KU = (() => {
   async function api(path, opts) {
-    const res = await fetch(API + '/' + path, opts);
+    const o = Object.assign({}, opts || {});
+    o.headers = Object.assign({ 'ngrok-skip-browser-warning': 'true' }, o.headers || {});
+    const res = await fetch(API + '/' + path, o);
     if (!res.ok) {
       let msg = 'The server answered with an error (' + res.status + ').';
       try { const j = await res.json(); if (j && j.error && j.error.message) msg = j.error.message; } catch (e) {}
@@ -200,7 +202,7 @@ function renderLiveDetail(d) {
 async function chooseApi() {
   for (const host of ['https://underdone-zealous-self.ngrok-free.dev']) {
     try {
-      const r = await fetch(host + '/api/v1/health');
+      const r = await fetch(host + '/api/v1/health', { headers: { 'ngrok-skip-browser-warning': 'true' } });
       if (r.ok) {
         API = host + '/api/v1';
         setApi(true, 'Local API connected · ' + host.replace('http://', ''));

@@ -10,7 +10,7 @@ object AppConfig {
     const val ATTRIBUTION = "Match data provided by Cricsheet (https://cricsheet.org), licensed under the Open Data Commons Attribution License 1.0."
     const val COMMUNITY_NOTICE = "Community-scored record. Unverified. Never mixed with official match data."
 
-    /** Public HTTPS API address (free Cloudflare tunnel to the laptop). Change in Profile if the address changes. */
+    /** Public HTTPS API address (fixed ngrok address of the old-laptop server). Change in Profile if needed. */
     const val DEFAULT_API_BASE_URL = "https://underdone-zealous-self.ngrok-free.dev/"
 
     const val MATCHES_PAGE_SIZE = 20
