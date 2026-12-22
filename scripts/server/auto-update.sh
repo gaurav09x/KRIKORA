@@ -32,7 +32,11 @@ log "new commit $NEW (deployed: ${OLD:-none})"
 
 rm -rf "$APP/.stage" "$APP/.backup"
 mkdir -p "$APP/.stage" "$APP/.backup"
-if ! git -C "$SRC" archive FETCH_HEAD backend/app requirements.txt data/manifests 2>/dev/null | tar -x -C "$APP/.stage"; then
+ARCHIVE_PATHS="backend/app requirements.txt data/manifests"
+if git -C "$SRC" cat-file -e "FETCH_HEAD:data/app_release.json" 2>/dev/null; then
+  ARCHIVE_PATHS="$ARCHIVE_PATHS data/app_release.json"
+fi
+if ! git -C "$SRC" archive FETCH_HEAD $ARCHIVE_PATHS 2>/dev/null | tar -x -C "$APP/.stage"; then
   log "archive failed"
   rm -rf "$APP/.stage"
   exit 1
@@ -46,6 +50,7 @@ fi
 cp -a "$APP/backend" "$APP/.backup/backend"
 cp -a "$APP/requirements.txt" "$APP/.backup/requirements.txt" 2>/dev/null || true
 [ -d "$APP/data/manifests" ] && cp -a "$APP/data/manifests" "$APP/.backup/manifests"
+[ -f "$APP/data/app_release.json" ] && cp -a "$APP/data/app_release.json" "$APP/.backup/app_release.json"
 
 rollback() {
   log "rolling back to ${OLD:-previous copy}"
@@ -56,6 +61,7 @@ rollback() {
     rm -rf "$APP/data/manifests"
     cp -a "$APP/.backup/manifests" "$APP/data/manifests"
   fi
+  [ -f "$APP/.backup/app_release.json" ] && cp -a "$APP/.backup/app_release.json" "$APP/data/app_release.json"
   sudo -n /usr/bin/systemctl restart krikora-api.service
   rm -rf "$APP/.stage"
 }
@@ -78,6 +84,9 @@ if [ -d "$APP/.stage/data/manifests" ]; then
   cp -a "$APP/.stage/data/manifests" "$APP/data/manifests.new"
   rm -rf "$APP/data/manifests"
   mv "$APP/data/manifests.new" "$APP/data/manifests"
+fi
+if [ -f "$APP/.stage/data/app_release.json" ]; then
+  cp -a "$APP/.stage/data/app_release.json" "$APP/data/app_release.json"
 fi
 
 log "restarting krikora-api"
