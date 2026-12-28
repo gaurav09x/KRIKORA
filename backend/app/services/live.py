@@ -488,6 +488,12 @@ class CricketDataLiveProvider:
 
 
 def _cd_overs_to_balls(raw: Any) -> int:
+    if isinstance(raw, str) and "." in raw.strip():
+        whole_s, _, part_s = raw.strip().partition(".")
+        try:
+            return int(whole_s) * 6 + int(part_s[:1] or 0)
+        except ValueError:
+            return 0
     try:
         overs = float(raw or 0)
     except (TypeError, ValueError):
@@ -495,6 +501,13 @@ def _cd_overs_to_balls(raw: Any) -> int:
     whole = int(overs)
     part = int(round((overs - whole) * 10))
     return whole * 6 + part
+
+
+def _cd_name(value: Any) -> str:
+    """CricketData sends a player as {"name": ...} or, sometimes, as plain text."""
+    if isinstance(value, dict):
+        return str(value.get("name") or "Unknown")
+    return str(value or "Unknown")
 
 
 def _map_cd_scorecard(d: dict[str, Any], source_id: str) -> dict[str, Any]:
@@ -519,10 +532,9 @@ def _map_cd_scorecard(d: dict[str, Any], source_id: str) -> dict[str, Any]:
             low = text.lower()
             # CricketData sends "batting" for a batter at the crease and
             # "not out" for an unbeaten batter who is not at the crease.
-            at_crease = low == "batting"
             not_out = low in ("not out", "batting", "retired hurt", "retired not out") or not text
             not_batted = low in ("did not bat", "dnb")
-            name = str((row.get("batsman") or {}).get("name") or "Unknown")
+            name = _cd_name(row.get("batsman") or row.get("name") or row.get("player"))
             runs = int(row.get("r") or 0)
             balls = int(row.get("b") or 0)
             sr = row.get("sr")
@@ -545,7 +557,7 @@ def _map_cd_scorecard(d: dict[str, Any], source_id: str) -> dict[str, Any]:
             runs = int(row.get("r") or 0)
             eco = row.get("eco")
             bowling.append({
-                "player": str((row.get("bowler") or {}).get("name") or "Unknown"),
+                "player": _cd_name(row.get("bowler") or row.get("name") or row.get("player")),
                 "overs": str(overs if overs is not None else "0"),
                 "balls": balls,
                 "runs_conceded": runs, "wickets": int(row.get("w") or 0),
