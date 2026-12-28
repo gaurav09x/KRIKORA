@@ -516,7 +516,12 @@ def _map_cd_scorecard(d: dict[str, Any], source_id: str) -> dict[str, Any]:
             if not isinstance(row, dict):
                 continue
             text = str(row.get("dismissal-text") or "").strip()
-            not_out = text.lower() in ("not out", "retired hurt", "retired not out") or not text
+            low = text.lower()
+            # CricketData sends "batting" for a batter at the crease and
+            # "not out" for an unbeaten batter who is not at the crease.
+            at_crease = low == "batting"
+            not_out = low in ("not out", "batting", "retired hurt", "retired not out") or not text
+            not_batted = low in ("did not bat", "dnb")
             name = str((row.get("batsman") or {}).get("name") or "Unknown")
             runs = int(row.get("r") or 0)
             balls = int(row.get("b") or 0)
@@ -525,10 +530,11 @@ def _map_cd_scorecard(d: dict[str, Any], source_id: str) -> dict[str, Any]:
                 "player": name, "position": len(batting) + 1,
                 "runs": runs, "balls": balls,
                 "fours": int(row.get("4s") or 0), "sixes": int(row.get("6s") or 0), "dots": 0,
-                "not_out": not_out,
-                "dismissal_kind": None if not_out else text,
+                "not_out": not_out and not not_batted,
+                "dismissal_kind": None if (not_out or not_batted) else text,
                 "bowler": None, "fielders": [],
-                "batted": True,
+                "batted": not not_batted,
+                "at_crease": at_crease,
                 "strike_rate": float(sr) if sr is not None else (round(runs * 100.0 / balls, 2) if balls else None),
             })
         bowling = []
@@ -549,13 +555,28 @@ def _map_cd_scorecard(d: dict[str, Any], source_id: str) -> dict[str, Any]:
                 "fours_conceded": 0, "sixes_conceded": 0,
                 "economy": float(eco) if eco is not None else (round(runs * 6.0 / balls, 2) if balls else None),
             })
+        extras_raw = inn.get("extras") if isinstance(inn.get("extras"), dict) else {}
+        extras_total = int(extras_raw.get("r") or extras_raw.get("total") or 0)
+        extras = {
+            "wides": int(extras_raw.get("wd") or extras_raw.get("wides") or 0),
+            "noballs": int(extras_raw.get("nb") or extras_raw.get("noballs") or 0),
+            "byes": int(extras_raw.get("b") or extras_raw.get("byes") or 0),
+            "legbyes": int(extras_raw.get("lb") or extras_raw.get("legbyes") or 0),
+            "penalty": int(extras_raw.get("p") or extras_raw.get("penalty") or 0),
+            "total": extras_total,
+        }
+        extras["other"] = max(0, extras_total - extras["wides"] - extras["noballs"] - extras["byes"] - extras["legbyes"] - extras["penalty"])
         total = score_by_inning.get(label) or {}
+        if not total:
+            # Score labels can differ in case or spacing from the scorecard label.
+            total = next((v for k, v in score_by_inning.items()
+                          if k.strip().lower() == label.lower()), {})
         total_runs = total.get("r")
         if total_runs is None:
-            total_runs = sum(int(b["runs"] or 0) for b in batting)
+            total_runs = sum(int(b["runs"] or 0) for b in batting) + extras_total
         total_wickets = total.get("w")
         if total_wickets is None:
-            total_wickets = sum(1 for b in batting if not b["not_out"])
+            total_wickets = sum(1 for b in batting if b["batted"] and not b["not_out"])
         overs_raw = total.get("o")
         legal_balls = _cd_overs_to_balls(overs_raw)
         if overs_raw is None:
@@ -571,7 +592,7 @@ def _map_cd_scorecard(d: dict[str, Any], source_id: str) -> dict[str, Any]:
             "total_runs": total_runs, "total_wickets": int(total_wickets or 0),
             "legal_balls": legal_balls, "overs": str(overs_raw),
             "run_rate": round(total_runs * 6.0 / legal_balls, 2) if legal_balls else None,
-            "extras": {}, "batting": batting, "bowling": bowling,
+            "extras": extras, "batting": batting, "bowling": bowling,
             "fall_of_wickets": [], "partnerships": [], "has_ball_by_ball": False,
         })
     start = _cd_time(d.get("dateTimeGMT"))
