@@ -534,7 +534,6 @@ def _map_cd_scorecard(d: dict[str, Any], source_id: str) -> dict[str, Any]:
                 "dismissal_kind": None if (not_out or not_batted) else text,
                 "bowler": None, "fielders": [],
                 "batted": not not_batted,
-                "at_crease": at_crease,
                 "strike_rate": float(sr) if sr is not None else (round(runs * 100.0 / balls, 2) if balls else None),
             })
         bowling = []
@@ -643,7 +642,7 @@ def _map_cd_scorecard(d: dict[str, Any], source_id: str) -> dict[str, Any]:
             "source_match_id": source_id,
             "imported_at": None,
             "limitations": "Live scorecard from CricketData, shown as received. It is not part of KRIKORA's stored history. "
-                           "Extras, fall of wickets and partnerships are not sent by the provider.",
+                           "Fall of wickets and partnerships are not sent by the provider.",
         },
         "record_type": "live",
     }
