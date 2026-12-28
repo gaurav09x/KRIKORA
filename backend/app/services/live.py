@@ -525,6 +525,7 @@ def _map_cd_scorecard(d: dict[str, Any], source_id: str) -> dict[str, Any]:
         batting_team = re.sub(r"\s+Inning\s+\d+$", "", label, flags=re.I).strip() or None
         bowling_team = next((t for t in teams if t != batting_team), None)
         batting = []
+        did_not_bat: list[str] = []
         for row in inn.get("batting") or []:
             if not isinstance(row, dict):
                 continue
@@ -532,19 +533,25 @@ def _map_cd_scorecard(d: dict[str, Any], source_id: str) -> dict[str, Any]:
             low = text.lower()
             # CricketData sends "batting" for a batter at the crease and
             # "not out" for an unbeaten batter who is not at the crease.
-            not_out = low in ("not out", "batting", "retired hurt", "retired not out") or not text
             not_batted = low in ("did not bat", "dnb")
+            # The kind is the short dismissal ("bowled"), the text is the long one ("b X").
+            kind = text or str(row.get("dismissal") or "").strip()
+            not_out = low in ("not out", "batting", "retired hurt", "retired not out") or not kind
             name = _cd_name(row.get("batsman") or row.get("name") or row.get("player"))
+            if not_batted:
+                did_not_bat.append(name)
             runs = int(row.get("r") or 0)
             balls = int(row.get("b") or 0)
             sr = row.get("sr")
+            bowler_raw = row.get("bowler")
+            bowler = _cd_name(bowler_raw) if bowler_raw else None
             batting.append({
                 "player": name, "position": len(batting) + 1,
                 "runs": runs, "balls": balls,
                 "fours": int(row.get("4s") or 0), "sixes": int(row.get("6s") or 0), "dots": 0,
                 "not_out": not_out and not not_batted,
-                "dismissal_kind": None if (not_out or not_batted) else text,
-                "bowler": None, "fielders": [],
+                "dismissal_kind": None if (not_out or not_batted) else kind,
+                "bowler": None if not_batted else bowler, "fielders": [],
                 "batted": not not_batted,
                 "strike_rate": float(sr) if sr is not None else (round(runs * 100.0 / balls, 2) if balls else None),
             })
@@ -582,18 +589,29 @@ def _map_cd_scorecard(d: dict[str, Any], source_id: str) -> dict[str, Any]:
             # Score labels can differ in case or spacing from the scorecard label.
             total = next((v for k, v in score_by_inning.items()
                           if k.strip().lower() == label.lower()), {})
-        total_runs = total.get("r")
+        totals_raw = inn.get("totals") if isinstance(inn.get("totals"), dict) else {}
+        # The scorecard totals block uses upper-case keys (R, O, W, RR) and is
+        # recalculated from the card. Use it first, then the score list.
+        total_runs = totals_raw.get("R", totals_raw.get("r"))
+        if total_runs is None:
+            total_runs = total.get("r")
         if total_runs is None:
             total_runs = sum(int(b["runs"] or 0) for b in batting) + extras_total
-        total_wickets = total.get("w")
+        total_wickets = totals_raw.get("W", totals_raw.get("w"))
+        if total_wickets is None:
+            total_wickets = total.get("w")
         if total_wickets is None:
             total_wickets = sum(1 for b in batting if b["batted"] and not b["not_out"])
-        overs_raw = total.get("o")
+        overs_raw = totals_raw.get("O", totals_raw.get("o"))
+        if overs_raw is None:
+            overs_raw = total.get("o")
         legal_balls = _cd_overs_to_balls(overs_raw)
         if overs_raw is None:
             legal_balls = sum(int(b["balls"] or 0) for b in batting)
             overs_raw = f"{legal_balls // 6}.{legal_balls % 6}"
         total_runs = int(total_runs or 0)
+        rr_raw = totals_raw.get("RR", totals_raw.get("rr"))
+        run_rate = float(rr_raw) if rr_raw is not None else (round(total_runs * 6.0 / legal_balls, 2) if legal_balls else None)
         innings.append({
             "innings_number": index + 1,
             "batting_team": {"id": None, "name": batting_team},
@@ -602,8 +620,9 @@ def _map_cd_scorecard(d: dict[str, Any], source_id: str) -> dict[str, Any]:
             "declared": False, "forfeited": False, "target": None,
             "total_runs": total_runs, "total_wickets": int(total_wickets or 0),
             "legal_balls": legal_balls, "overs": str(overs_raw),
-            "run_rate": round(total_runs * 6.0 / legal_balls, 2) if legal_balls else None,
+            "run_rate": run_rate,
             "extras": extras, "batting": batting, "bowling": bowling,
+            "did_not_bat": did_not_bat,
             "fall_of_wickets": [], "partnerships": [], "has_ball_by_ball": False,
         })
     start = _cd_time(d.get("dateTimeGMT"))
@@ -617,7 +636,8 @@ def _map_cd_scorecard(d: dict[str, Any], source_id: str) -> dict[str, Any]:
         # CricketData sends the toss winner in lower case.
         named = next((t for t in teams if t.lower() == toss_winner.lower()), toss_winner.title())
         toss = {"winner_team_id": None, "winner": named or None, "decision": toss_choice or None, "uncontested": False}
-    winner = str(d.get("matchWinner") or "").strip() or None
+    winner_raw = str(d.get("matchWinner") or "").strip()
+    winner = next((t for t in teams if t.lower() == winner_raw.lower()), winner_raw) or None
     outcome = {"result": None, "winner_team_id": None, "winner": winner,
                "by_runs": None, "by_wickets": None, "by_innings": None, "method": None,
                "text": status or None}
