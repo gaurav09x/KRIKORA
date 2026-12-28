@@ -510,6 +510,25 @@ def _cd_name(value: Any) -> str:
     return str(value or "Unknown")
 
 
+def _cd_team_candidates(teams: list[str], raw: Any) -> list[str]:
+    """Match a provider team label to the names in the teams list.
+
+    CricketData sends the same team in different case in different places
+    ("UP Kings" in teams, "up kings" in an innings label). A combined label
+    such as "UP Kings,Rajasthani Yodhas Inning 1" lists both teams.
+    """
+    text = str(raw or "").strip()
+    if not text:
+        return []
+    by_low = {t.lower(): t for t in teams}
+    found: list[str] = []
+    for part in [text] + text.split(","):
+        key = part.strip().lower()
+        if key in by_low and by_low[key] not in found:
+            found.append(by_low[key])
+    return found
+
+
 def _map_cd_scorecard(d: dict[str, Any], source_id: str) -> dict[str, Any]:
     """Map a CricketData scorecard to the stored-match detail payload shape."""
     teams = [_cd_team_name(t) for t in (d.get("teams") or []) if str(t or "").strip()]
@@ -518,12 +537,21 @@ def _map_cd_scorecard(d: dict[str, Any], source_id: str) -> dict[str, Any]:
         if isinstance(s, dict) and s.get("inning"):
             score_by_inning[str(s.get("inning"))] = s
     innings: list[dict[str, Any]] = []
+    used_teams: set[str] = set()
+    matched_labels: set[str] = set()
     for index, inn in enumerate(d.get("scorecard") or []):
         if not isinstance(inn, dict):
             continue
         label = str(inn.get("inning") or f"Innings {index + 1}").strip()
-        batting_team = re.sub(r"\s+Inning\s+\d+$", "", label, flags=re.I).strip() or None
+        team_raw = re.sub(r"\s+Inning\s+\d+$", "", label, flags=re.I).strip()
+        candidates = _cd_team_candidates(teams, team_raw)
+        batting_team = candidates[0] if candidates else (team_raw or None)
+        if batting_team:
+            used_teams.add(batting_team)
         bowling_team = next((t for t in teams if t != batting_team), None)
+        for key in score_by_inning:
+            if key.strip().lower() == label.lower():
+                matched_labels.add(key.strip().lower())
         batting = []
         did_not_bat: list[str] = []
         for row in inn.get("batting") or []:
@@ -545,13 +573,15 @@ def _map_cd_scorecard(d: dict[str, Any], source_id: str) -> dict[str, Any]:
             sr = row.get("sr")
             bowler_raw = row.get("bowler")
             bowler = _cd_name(bowler_raw) if bowler_raw else None
+            catcher_raw = row.get("catcher")
+            fielders = [_cd_name(catcher_raw)] if catcher_raw else []
             batting.append({
                 "player": name, "position": len(batting) + 1,
                 "runs": runs, "balls": balls,
                 "fours": int(row.get("4s") or 0), "sixes": int(row.get("6s") or 0), "dots": 0,
                 "not_out": not_out and not not_batted,
                 "dismissal_kind": None if (not_out or not_batted) else kind,
-                "bowler": None if not_batted else bowler, "fielders": [],
+                "bowler": None if not_batted else bowler, "fielders": fielders,
                 "batted": not not_batted,
                 "strike_rate": float(sr) if sr is not None else (round(runs * 100.0 / balls, 2) if balls else None),
             })
@@ -589,6 +619,8 @@ def _map_cd_scorecard(d: dict[str, Any], source_id: str) -> dict[str, Any]:
             # Score labels can differ in case or spacing from the scorecard label.
             total = next((v for k, v in score_by_inning.items()
                           if k.strip().lower() == label.lower()), {})
+            if total:
+                matched_labels.add(label.lower())
         totals_raw = inn.get("totals") if isinstance(inn.get("totals"), dict) else {}
         # The scorecard totals block uses upper-case keys (R, O, W, RR) and is
         # recalculated from the card. Use it first, then the score list.
@@ -625,6 +657,44 @@ def _map_cd_scorecard(d: dict[str, Any], source_id: str) -> dict[str, Any]:
             "did_not_bat": did_not_bat,
             "fall_of_wickets": [], "partnerships": [], "has_ball_by_ball": False,
         })
+    # The score list can hold an innings that the scorecard does not include
+    # yet (for example the chase). Add it as a summary row. Its label can be
+    # combined, like "UP Kings,Rajasthani Yodhas Inning 1", so pick the team
+    # that is not already used as a batting team.
+    for s in d.get("score") or []:
+        if not isinstance(s, dict):
+            continue
+        label = str(s.get("inning") or "").strip()
+        if not label or label.lower() in matched_labels:
+            continue
+        if s.get("r") is None and s.get("w") is None and s.get("o") is None:
+            continue
+        team_raw = re.sub(r"\s+Inning\s+\d+$", "", label, flags=re.I).strip()
+        candidates = _cd_team_candidates(teams, team_raw)
+        batting_team = next((t for t in candidates if t not in used_teams), candidates[0] if candidates else (team_raw or None))
+        if batting_team:
+            used_teams.add(batting_team)
+        bowling_team = next((t for t in teams if t != batting_team), None)
+        runs = int(s.get("r") or 0)
+        wickets = int(s.get("w") or 0)
+        overs_raw = s.get("o")
+        legal_balls = _cd_overs_to_balls(overs_raw)
+        if overs_raw is None:
+            overs_raw = f"{legal_balls // 6}.{legal_balls % 6}"
+        innings.append({
+            "innings_number": len(innings) + 1,
+            "batting_team": {"id": None, "name": batting_team},
+            "bowling_team": {"id": None, "name": bowling_team},
+            "is_super_over": "super over" in label.lower(),
+            "declared": False, "forfeited": False, "target": None,
+            "total_runs": runs, "total_wickets": wickets,
+            "legal_balls": legal_balls, "overs": str(overs_raw),
+            "run_rate": round(runs * 6.0 / legal_balls, 2) if legal_balls else None,
+            "extras": {"wides": 0, "noballs": 0, "byes": 0, "legbyes": 0, "penalty": 0, "total": 0, "other": 0},
+            "batting": [], "bowling": [],
+            "did_not_bat": [], "fall_of_wickets": [], "partnerships": [],
+            "has_ball_by_ball": False,
+        })
     start = _cd_time(d.get("dateTimeGMT"))
     status = str(d.get("status") or "").strip()
     started = bool(d.get("matchStarted"))
@@ -642,6 +712,11 @@ def _map_cd_scorecard(d: dict[str, Any], source_id: str) -> dict[str, Any]:
                "by_runs": None, "by_wickets": None, "by_innings": None, "method": None,
                "text": status or None}
     venue = str(d.get("venue") or "").strip()
+    venue_name, venue_city = venue, None
+    if "," in venue:
+        head, _, tail = venue.rpartition(",")
+        if head.strip() and tail.strip():
+            venue_name, venue_city = head.strip(), tail.strip()
     return {
         "id": _cd_numeric_id(source_id, start),
         "source_id": source_id,
@@ -655,7 +730,7 @@ def _map_cd_scorecard(d: dict[str, Any], source_id: str) -> dict[str, Any]:
         "gender": None,
         "event_name": str(d.get("name") or "").strip() or None,
         "competition": None,
-        "venue": {"id": None, "name": venue, "city": None, "country": None} if venue else None,
+        "venue": {"id": None, "name": venue_name, "city": venue_city, "country": None} if venue else None,
         "teams": [{"id": None, "name": t} for t in teams],
         "toss": toss,
         "outcome": outcome,
