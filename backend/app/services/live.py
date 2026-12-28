@@ -557,7 +557,7 @@ def _map_cd_scorecard(d: dict[str, Any], source_id: str) -> dict[str, Any]:
         extras_raw = inn.get("extras") if isinstance(inn.get("extras"), dict) else {}
         extras_total = int(extras_raw.get("r") or extras_raw.get("total") or 0)
         extras = {
-            "wides": int(extras_raw.get("wd") or extras_raw.get("wides") or 0),
+            "wides": int(extras_raw.get("w") or extras_raw.get("wd") or extras_raw.get("wides") or 0),
             "noballs": int(extras_raw.get("nb") or extras_raw.get("noballs") or 0),
             "byes": int(extras_raw.get("b") or extras_raw.get("byes") or 0),
             "legbyes": int(extras_raw.get("lb") or extras_raw.get("legbyes") or 0),
