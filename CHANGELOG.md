@@ -5,8 +5,9 @@
 - The Windows PC now runs the API (`127.0.0.1:8000`) and the ngrok tunnel to the same public address
   `https://underdone-zealous-self.ngrok-free.dev`. The release download link and the in-app update work again
   while the old laptop is off.
-- Hidden logon loop `scripts/host_pc_loop.vbs` (Run value `KRIKORA Host PC`) runs `scripts/host_pc.ps1` every
-  minute: it starts the API and the tunnel when they are down, and copies the APK to `data/releases/`.
+- PC host loops are now windowless Python scripts: `scripts/host_pc.py` and `scripts/auto_deploy.py`, run with
+  `runtime\venv\Scripts\pythonw.exe` (no console window, no flashing dialogs; uvicorn and ngrok start hidden).
+  The PowerShell and VBScript loops are removed. A named mutex keeps one loop when boot and logon both start it.
 - The PC yields the fixed ngrok address when the laptop already serves it. The laptop stays the main host.
 - ngrok agent on the PC: `tools/ngrok-agent/ngrok.exe` with config `tools/ngrok-agent/ngrok.yml`.
 - `docs/SERVER.md` now covers both hosts.
@@ -14,7 +15,7 @@
   it answers, the PC stops its `ngrok.exe` and the laptop tunnel takes the address back with no manual
   stop. When the laptop is off, the PC starts its tunnel again.
 - The PC now uses its own Python runtime in `runtime/` (not in git) so the host can start at boot as SYSTEM.
-- `scripts/install_host_task.ps1` registers the boot task `KRIKORA Host PC` (at startup, user SYSTEM).
+- `scripts/install_host_task.ps1` registers the boot task `KRIKORA Host PC` (at startup, user SYSTEM, `pythonw.exe`) and updates the logon Run values.
 
 ## 22 Dec 2026 — Permanent server, auto update and in-app updates
 
@@ -24,7 +25,7 @@
 - KRIKORA API now runs permanently on the old Ubuntu laptop (`<host-ip>`):
   PostgreSQL 18 with the full database, Python 3.11 venv, systemd services for
   the API and the tunnel, lid-close suspend off, UFW allows port 8000 on the LAN.
-- Auto update: a hidden logon loop on the Windows PC (`scripts/auto_deploy_loop.vbs`)
+- Auto update: a hidden logon loop on the Windows PC (`scripts/auto_deploy.py`)
   commits and pushes deploy changes to GitHub `main` every 2 minutes. On the
   laptop `krikora-update.timer` pulls GitHub every minute, swaps in the new
   backend, restarts the API, checks `/api/v1/health` and rolls back on failure.
