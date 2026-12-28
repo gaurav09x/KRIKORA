@@ -474,16 +474,17 @@ class CricketDataLiveProvider:
     def match_detail(self, source_id: str) -> dict[str, Any] | None:
         key = f"cricketdata:scorecard:{source_id}"
         hit = _CACHE.get(key)
-        if hit and time.monotonic() - hit[0] < hit[1]["ttl"]:
-            return hit[1]["value"]
+        if hit is not None:
+            ttl = CRICKETDATA_SCORECARD_DONE_TTL_SECONDS if hit[1].get("match_ended") else CRICKETDATA_SCORECARD_LIVE_TTL_SECONDS
+            if time.monotonic() - hit[0] < ttl:
+                return hit[1]
         body = self._get("/match_scorecard", {"id": source_id})
         data = body.get("data")
         if not isinstance(data, dict) or not data:
             return None
         detail = _map_cd_scorecard(data, source_id)
         ttl = CRICKETDATA_SCORECARD_DONE_TTL_SECONDS if detail.get("match_ended") else CRICKETDATA_SCORECARD_LIVE_TTL_SECONDS
-        _CACHE[key] = (time.monotonic(), {"ttl": ttl, "value": detail})
-        return detail
+        return _cached(key, lambda: detail, ttl)
 
 
 def _cd_overs_to_balls(raw: Any) -> int:
