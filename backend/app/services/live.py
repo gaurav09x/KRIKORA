@@ -49,6 +49,9 @@ LIVE_CACHE_TTL_SECONDS = 15.0
 CRICKETDATA_CACHE_TTL_SECONDS = 60.0
 CRICKETDATA_FIXTURE_LIMIT = 100
 CRICKETDATA_RECENT_LIMIT = 100
+# A live scorecard changes during the match; a finished one never changes.
+CRICKETDATA_SCORECARD_LIVE_TTL_SECONDS = 600.0
+CRICKETDATA_SCORECARD_DONE_TTL_SECONDS = 86400.0
 
 # Priority order used by every live, upcoming and recent list: international
 # matches first, then franchise leagues, then domestic cricket. The category is
@@ -136,6 +139,7 @@ class LiveMatchProvider(Protocol):
     def live_matches(self) -> list[dict[str, Any]]: ...
     def fixtures(self, days: int = 7) -> list[dict[str, Any]]: ...
     def recent_matches(self, days: int = 7) -> list[dict[str, Any]]: ...
+    def match_detail(self, source_id: str) -> dict[str, Any] | None: ...
 
 
 @dataclass
@@ -159,6 +163,9 @@ class DisabledLiveProvider:
 
     def recent_matches(self, days: int = 7) -> list[dict[str, Any]]:
         return []
+
+    def match_detail(self, source_id: str) -> dict[str, Any] | None:
+        return None
 
 
 # SportMonks status values that mean the match is not in progress.
@@ -295,6 +302,11 @@ class SportmonksLiveProvider:
         rows.sort(key=lambda r: r.get("priority") or 99)
         return rows[:CRICKETDATA_RECENT_LIMIT]
 
+    def match_detail(self, source_id: str) -> dict[str, Any] | None:
+        # SportMonks needs a separate fixtures-by-id call; the app uses
+        # CricketData for live detail. Return None so the caller reports it.
+        return None
+
 
 # ---------------------------------------------------------------------------
 # CricketData (cricapi.com) provider
@@ -365,6 +377,7 @@ def _map_cricketdata(m: dict[str, Any], is_live: bool) -> dict[str, Any]:
         "category": category,
         "priority": _category_priority(category),
         "id": _cd_numeric_id(m.get("id"), start),
+        "source_id": str(m.get("id") or "").strip() or None,
         "status": status,
         "is_live": is_live,
         "note": status if is_live else None,
