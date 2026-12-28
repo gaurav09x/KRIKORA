@@ -43,6 +43,7 @@ android/.kotlin/
 
 # Local tools and logs (not part of the source)
 tools/
+runtime/
 android/build*.log
 .freebuff/
 .cloud-attachments/

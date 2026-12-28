@@ -10,6 +10,11 @@
 - The PC yields the fixed ngrok address when the laptop already serves it. The laptop stays the main host.
 - ngrok agent on the PC: `tools/ngrok-agent/ngrok.exe` with config `tools/ngrok-agent/ngrok.yml`.
 - `docs/SERVER.md` now covers both hosts.
+- Automatic handover both ways: `host_pc.ps1` now checks the laptop API on the LAN (`<host-ip>`). When
+  it answers, the PC stops its `ngrok.exe` and the laptop tunnel takes the address back with no manual
+  stop. When the laptop is off, the PC starts its tunnel again.
+- The PC now uses its own Python runtime in `runtime/` (not in git) so the host can start at boot as SYSTEM.
+- `scripts/install_host_task.ps1` registers the boot task `KRIKORA Host PC` (at startup, user SYSTEM).
 
 ## 22 Dec 2026 — Permanent server, auto update and in-app updates
 
