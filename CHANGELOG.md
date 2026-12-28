@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## 28 Dec 2026 — Windows PC hosts the public API when the laptop is off
+
+- The Windows PC now runs the API (`127.0.0.1:8000`) and the ngrok tunnel to the same public address
+  `https://underdone-zealous-self.ngrok-free.dev`. The release download link and the in-app update work again
+  while the old laptop is off.
+- Hidden logon loop `scripts/host_pc_loop.vbs` (Run value `KRIKORA Host PC`) runs `scripts/host_pc.ps1` every
+  minute: it starts the API and the tunnel when they are down, and copies the APK to `data/releases/`.
+- The PC yields the fixed ngrok address when the laptop already serves it. The laptop stays the main host.
+- ngrok agent on the PC: `tools/ngrok-agent/ngrok.exe` with config `tools/ngrok-agent/ngrok.yml`.
+- `docs/SERVER.md` now covers both hosts.
+
 ## 22 Dec 2026 — Permanent server, auto update and in-app updates
 
 ### Server
