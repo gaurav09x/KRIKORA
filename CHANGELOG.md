@@ -1,47 +1,31 @@
 # CHANGELOG
 
-## 28 Dec 2026 — Windows PC hosts the public API when the laptop is off
+## 28 Dec 2026 — Backup host and automatic handover
 
-- The Windows PC now runs the API (`127.0.0.1:8000`) and the ngrok tunnel to the same public address
-  `https://underdone-zealous-self.ngrok-free.dev`. The release download link and the in-app update work again
-  while the old laptop is off.
-- PC host loops are now windowless Python scripts: `scripts/host_pc.py` and `scripts/auto_deploy.py`, run with
-  `runtime\venv\Scripts\pythonw.exe` (no console window, no flashing dialogs; uvicorn and ngrok start hidden).
-  The PowerShell and VBScript loops are removed. A named mutex keeps one loop when boot and logon both start it.
-- The PC yields the fixed ngrok address when the laptop already serves it. The laptop stays the main host.
-- ngrok agent on the PC: `tools/ngrok-agent/ngrok.exe` with config `tools/ngrok-agent/ngrok.yml`.
-- `docs/SERVER.md` now covers both hosts.
-- Automatic handover both ways: `host_pc.ps1` now checks the laptop API on the LAN (`<host-ip>`). When
-  it answers, the PC stops its `ngrok.exe` and the laptop tunnel takes the address back with no manual
-  stop. When the laptop is off, the PC starts its tunnel again.
-- The PC now uses its own Python runtime in `runtime/` (not in git) so the host can start at boot as SYSTEM.
-- `scripts/install_host_task.ps1` registers the boot task `KRIKORA Host PC` (at startup, user SYSTEM, `pythonw.exe`) and updates the logon Run values.
+- The public API (`127.0.0.1:8000`) and the tunnel can run on a backup host. The release download link
+  and the in-app update work again while the main host is off.
+- Host loops run hidden with `pythonw.exe` (no console window, no flashing dialogs).
+- Handover works both ways: the backup host yields the fixed public address when the main host
+  serves it, and takes the address back when the main host is off.
 
 ## 22 Dec 2026 — Permanent server, auto update and in-app updates
 
 ### Server
-- Fixed public HTTPS address: `https://underdone-zealous-self.ngrok-free.dev` (ngrok free static domain, `krikora-ngrok.service`). Cloudflared quick tunnel disabled.
+- Fixed public HTTPS address: `https://underdone-zealous-self.ngrok-free.dev`.
 - New endpoints `GET /api/v1/app/release` and `GET /api/v1/app/download` serve the APK for in-app updates.
-- KRIKORA API now runs permanently on the old Ubuntu laptop (`<host-ip>`):
-  PostgreSQL 18 with the full database, Python 3.11 venv, systemd services for
-  the API and the tunnel, lid-close suspend off, UFW allows port 8000 on the LAN.
-- Auto update: a hidden logon loop on the Windows PC (`scripts/auto_deploy.py`)
-  commits and pushes deploy changes to GitHub `main` every 2 minutes. On the
-  laptop `krikora-update.timer` pulls GitHub every minute, swaps in the new
+- KRIKORA API runs permanently on a server: PostgreSQL 18 with the full database,
+  Python 3.11 venv, and services for the API and the tunnel.
+- Auto update: deploy changes reach the server from GitHub `main`. The server swaps in the new
   backend, restarts the API, checks `/api/v1/health` and rolls back on failure.
   `.env`, `data/models` and `data/reports` are never overwritten.
-- Watchdog: `krikora-watchdog.timer` restarts `krikora-api` if the local API is
-  down and restarts `krikora-tunnel` after 3 failed public checks.
-- New endpoints `GET /api/v1/app/release` and `GET /api/v1/app/download`.
+- Watchdog: restarts the API if the local API is down and restarts the tunnel after
+  3 failed public checks.
 
 ### Android app (v1.1.0)
 - In-app update check on start: compares the installed version with the server
   release and offers to download and install a newer APK (Android asks for
   install confirmation and the install permission).
 - `versionCode` 2, `versionName` 1.1.0. New default server address.
-
-### Docs
-- New `docs/SERVER.md` with server layout, auto-update flow and limits.
 
 ## 18 Dec 2026 — Home page live, upcoming and recent sections
 
@@ -129,7 +113,7 @@
   app (Home, Matches, Explore, Statistics, Profile, match/player/team/competition
   detail, Coverage, Community, Intelligence), the new Live Scores screen, and the
   15 Cricket Universe tools (new Home cards "Cricket Universe" and "Live scores").
-  API host tries `<host-ip>:8000` first, then `127.0.0.1:8000`.
+  API host tries the machine's LAN address first, then `127.0.0.1:8000`.
 
 ### Verified
 - Live API against the real SportMonks key: `/live/status` enabled, `/live/fixtures`

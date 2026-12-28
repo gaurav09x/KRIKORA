@@ -115,3 +115,13 @@ See `docs/LIVE_DATA_DECISION.md`.
 | Android app (`android/`) | Source written (28 Kotlin files); **not compiled or run** — no JDK, Gradle or Android SDK on this machine. Static checks (balanced syntax blocks, imports, viewModelScope) pass. Open in Android Studio to build. |
 
 See `PROJECT_STATUS.md` for details and limitations.
+
+## Contributing
+
+Pull requests are welcome. See `CONTRIBUTING.md` for how to start and run the tests.
+Report security problems as described in `SECURITY.md`.
+
+## Licence
+
+Code is licensed under the **Apache License 2.0** (`LICENSE`).
+Data licences and attribution are in `docs/DATA_LICENSES.md`.

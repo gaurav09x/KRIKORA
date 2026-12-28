@@ -7,7 +7,7 @@ Ordered list of the next useful work.
 - Check each screen: loading, error, empty and offline states; back stack; dark and
   light theme; font scaling.
 - Add Android unit tests for `ExpansionRepository` and the JSON DTOs.
-- Set the API address in Profile to the laptop LAN address (`http://<laptop-ip>:8000/`).
+- Set the API address in Profile to your server address (`http://<server-ip>:8000/`).
 
 ## 2. Close the small data gaps
 - Import Wikidata enrichment (approved, not done): full names, batting/bowling styles

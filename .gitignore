@@ -41,6 +41,15 @@ android/.kotlin/
 *.apk
 *.aab
 
+# Private hosting files (kept in the private ops repo)
+docs/SERVER.md
+scripts/host_pc.py
+scripts/host_pc.cmd
+scripts/auto_deploy.py
+scripts/auto_deploy.cmd
+scripts/install_host_task.ps1
+scripts/server/
+
 # Local tools and logs (not part of the source)
 tools/
 runtime/

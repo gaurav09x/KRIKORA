@@ -9,8 +9,8 @@ One module (`:app`). Manual dependency injection (`AppContainer`), no Hilt.
 
 ## Requirements
 - Android Studio with JDK 17 and Android SDK Platform 35 (minSdk 26).
-- A running KRIKORA API. The default base URL is `https://underdone-zealous-self.ngrok-free.dev/` (this PC on the local Wi-Fi; use `http://10.0.2.2:8000/` on an Android emulator).
-  If the PC's IP changes, set it in **Profile → Server** to `http://<PC-LAN-IP>:8000/`.
+- A running KRIKORA API. The default base URL is `https://underdone-zealous-self.ngrok-free.dev/` (use `http://10.0.2.2:8000/` on an Android emulator).
+  If the address changes, set it in **Profile → Server** to `http://<host-LAN-IP>:8000/`.
 - Cleartext HTTP is enabled in the manifest for local development only. Use HTTPS in production and remove `usesCleartextTraffic`.
 
 ## Build and run
