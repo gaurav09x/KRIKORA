@@ -88,6 +88,9 @@ def _category_priority(category: str) -> int:
     return {"international": 10, "league": 20, "domestic": 30}.get(category, 40)
 
 _CACHE: dict[str, tuple[float, Any]] = {}
+# Last good list per endpoint. It is kept after the short cache expires so a
+# failed call (for example, the daily quota is used up) can show old data.
+_LAST_GOOD: dict[str, dict[str, Any]] = {}
 
 DECISION_EVIDENCE = [
     {
@@ -129,6 +132,25 @@ def _cached(key: str, fetch: Callable[[], Any], ttl: float | None = None) -> Any
     value = fetch()
     _CACHE[key] = (now, value)
     return value
+
+
+def _remember_good(key: str, provider_slug: str, items: list[dict[str, Any]]) -> None:
+    _LAST_GOOD[key] = {
+        "provider": provider_slug,
+        "fetched_at": datetime.now(timezone.utc).isoformat(),
+        "items": list(items),
+    }
+
+
+def _last_good(key: str, provider_slug: str) -> dict[str, Any] | None:
+    entry = _LAST_GOOD.get(key)
+    if entry and entry.get("provider") == provider_slug:
+        return entry
+    return None
+
+
+def _stale_note(fetched_at: str, base_note: str) -> str:
+    return "Data is from the last successful call at %s. %s" % (fetched_at, base_note)
 
 
 class LiveMatchProvider(Protocol):
@@ -817,17 +839,29 @@ def live_matches() -> dict[str, Any]:
     st = provider.status()
     if not st.get("enabled"):
         return {"enabled": False, "provider": st.get("provider"), "message": st.get("message"), "matches": []}
+    key = "live"
+    note = "Live matches from %s, shown as received. Not part of KRIKORA's stored history." % provider.display_name
     try:
         matches = provider.live_matches()
     except Exception as exc:  # network or API error: report it, do not hide it
-        return {"enabled": True, "provider": provider.slug, "provider_name": provider.display_name,
-                "error": _provider_error(exc, provider.display_name), "matches": []}
+        error = _provider_error(exc, provider.display_name)
+        old = _last_good(key, provider.slug)
+        if old is None:
+            return {"enabled": True, "provider": provider.slug, "provider_name": provider.display_name,
+                    "error": error, "matches": []}
+        return {
+            "enabled": True, "provider": provider.slug, "provider_name": provider.display_name,
+            "error": error, "stale": True, "cached_at": old["fetched_at"],
+            "fetched_at": old["fetched_at"], "count": len(old["items"]), "matches": old["items"],
+            "note": _stale_note(old["fetched_at"], note),
+        }
     matches.sort(key=lambda m: (m.get("priority") or 99, str(m.get("starting_at") or "")))
+    _remember_good(key, provider.slug, matches)
     return {
         "enabled": True, "provider": provider.slug, "provider_name": provider.display_name,
         "fetched_at": datetime.now(timezone.utc).isoformat(),
         "count": len(matches), "matches": matches,
-        "note": "Live matches from %s, shown as received. Not part of KRIKORA's stored history." % provider.display_name,
+        "note": note,
     }
 
 
@@ -836,17 +870,29 @@ def live_fixtures(days: int = 7) -> dict[str, Any]:
     st = provider.status()
     if not st.get("enabled"):
         return {"enabled": False, "provider": st.get("provider"), "message": st.get("message"), "fixtures": []}
+    key = "fixtures:%d" % max(1, days)
+    note = "Upcoming matches from %s for the next %d day(s), shown as received." % (provider.display_name, days)
     try:
         fixtures = provider.fixtures(days)
     except Exception as exc:
-        return {"enabled": True, "provider": provider.slug, "provider_name": provider.display_name,
-                "error": _provider_error(exc, provider.display_name), "fixtures": []}
+        error = _provider_error(exc, provider.display_name)
+        old = _last_good(key, provider.slug)
+        if old is None:
+            return {"enabled": True, "provider": provider.slug, "provider_name": provider.display_name,
+                    "error": error, "fixtures": []}
+        return {
+            "enabled": True, "provider": provider.slug, "provider_name": provider.display_name,
+            "error": error, "stale": True, "cached_at": old["fetched_at"],
+            "fetched_at": old["fetched_at"], "count": len(old["items"]), "fixtures": old["items"],
+            "note": _stale_note(old["fetched_at"], note),
+        }
     fixtures.sort(key=lambda m: (m.get("priority") or 99, str(m.get("starting_at") or "")))
+    _remember_good(key, provider.slug, fixtures)
     return {
         "enabled": True, "provider": provider.slug, "provider_name": provider.display_name,
         "fetched_at": datetime.now(timezone.utc).isoformat(),
         "count": len(fixtures), "fixtures": fixtures,
-        "note": "Upcoming matches from %s for the next %d day(s), shown as received." % (provider.display_name, days),
+        "note": note,
     }
 
 
@@ -877,16 +923,28 @@ def live_recent(days: int = 7) -> dict[str, Any]:
     st = provider.status()
     if not st.get("enabled"):
         return {"enabled": False, "provider": st.get("provider"), "message": st.get("message"), "matches": []}
+    key = "recent:%d" % max(1, days)
+    note = "Recent results from %s for the last %d day(s), shown as received." % (provider.display_name, days)
     try:
         matches = provider.recent_matches(days)
     except Exception as exc:
-        return {"enabled": True, "provider": provider.slug, "provider_name": provider.display_name,
-                "error": _provider_error(exc, provider.display_name), "matches": []}
+        error = _provider_error(exc, provider.display_name)
+        old = _last_good(key, provider.slug)
+        if old is None:
+            return {"enabled": True, "provider": provider.slug, "provider_name": provider.display_name,
+                    "error": error, "matches": []}
+        return {
+            "enabled": True, "provider": provider.slug, "provider_name": provider.display_name,
+            "error": error, "stale": True, "cached_at": old["fetched_at"],
+            "fetched_at": old["fetched_at"], "count": len(old["items"]), "matches": old["items"],
+            "note": _stale_note(old["fetched_at"], note),
+        }
     matches.sort(key=lambda m: str(m.get("starting_at") or ""), reverse=True)
     matches.sort(key=lambda m: m.get("priority") or 99)
+    _remember_good(key, provider.slug, matches)
     return {
         "enabled": True, "provider": provider.slug, "provider_name": provider.display_name,
         "fetched_at": datetime.now(timezone.utc).isoformat(),
         "count": len(matches), "matches": matches,
-        "note": "Recent results from %s for the last %d day(s), shown as received." % (provider.display_name, days),
+        "note": note,
     }
