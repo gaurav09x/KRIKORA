@@ -471,6 +471,161 @@ class CricketDataLiveProvider:
         rows.sort(key=lambda pair: (pair[1].get("priority") or 99, -pair[0].timestamp()))
         return [row for _, row in rows[:CRICKETDATA_RECENT_LIMIT]]
 
+    def match_detail(self, source_id: str) -> dict[str, Any] | None:
+        key = f"cricketdata:scorecard:{source_id}"
+        hit = _CACHE.get(key)
+        if hit and time.monotonic() - hit[0] < hit[1]["ttl"]:
+            return hit[1]["value"]
+        body = self._get("/match_scorecard", {"id": source_id})
+        data = body.get("data")
+        if not isinstance(data, dict) or not data:
+            return None
+        detail = _map_cd_scorecard(data, source_id)
+        ttl = CRICKETDATA_SCORECARD_DONE_TTL_SECONDS if detail.get("match_ended") else CRICKETDATA_SCORECARD_LIVE_TTL_SECONDS
+        _CACHE[key] = (time.monotonic(), {"ttl": ttl, "value": detail})
+        return detail
+
+
+def _cd_overs_to_balls(raw: Any) -> int:
+    try:
+        overs = float(raw or 0)
+    except (TypeError, ValueError):
+        return 0
+    whole = int(overs)
+    part = int(round((overs - whole) * 10))
+    return whole * 6 + part
+
+
+def _map_cd_scorecard(d: dict[str, Any], source_id: str) -> dict[str, Any]:
+    """Map a CricketData scorecard to the stored-match detail payload shape."""
+    teams = [_cd_team_name(t) for t in (d.get("teams") or []) if str(t or "").strip()]
+    score_by_inning: dict[str, dict[str, Any]] = {}
+    for s in d.get("score") or []:
+        if isinstance(s, dict) and s.get("inning"):
+            score_by_inning[str(s.get("inning"))] = s
+    innings: list[dict[str, Any]] = []
+    for index, inn in enumerate(d.get("scorecard") or []):
+        if not isinstance(inn, dict):
+            continue
+        label = str(inn.get("inning") or f"Innings {index + 1}").strip()
+        batting_team = re.sub(r"\s+Inning\s+\d+$", "", label, flags=re.I).strip() or None
+        bowling_team = next((t for t in teams if t != batting_team), None)
+        batting = []
+        for row in inn.get("batting") or []:
+            if not isinstance(row, dict):
+                continue
+            text = str(row.get("dismissal-text") or "").strip()
+            not_out = text.lower() in ("not out", "retired hurt", "retired not out") or not text
+            name = str((row.get("batsman") or {}).get("name") or "Unknown")
+            runs = int(row.get("r") or 0)
+            balls = int(row.get("b") or 0)
+            sr = row.get("sr")
+            batting.append({
+                "player": name, "position": len(batting) + 1,
+                "runs": runs, "balls": balls,
+                "fours": int(row.get("4s") or 0), "sixes": int(row.get("6s") or 0), "dots": 0,
+                "not_out": not_out,
+                "dismissal_kind": None if not_out else text,
+                "bowler": None, "fielders": [],
+                "batted": True,
+                "strike_rate": float(sr) if sr is not None else (round(runs * 100.0 / balls, 2) if balls else None),
+            })
+        bowling = []
+        for row in inn.get("bowling") or []:
+            if not isinstance(row, dict):
+                continue
+            overs = row.get("o")
+            balls = _cd_overs_to_balls(overs)
+            runs = int(row.get("r") or 0)
+            eco = row.get("eco")
+            bowling.append({
+                "player": str((row.get("bowler") or {}).get("name") or "Unknown"),
+                "overs": str(overs if overs is not None else "0"),
+                "balls": balls,
+                "runs_conceded": runs, "wickets": int(row.get("w") or 0),
+                "maidens": int(row.get("m") or 0), "dots": 0,
+                "wides": int(row.get("wd") or 0), "noballs": int(row.get("nb") or 0),
+                "fours_conceded": 0, "sixes_conceded": 0,
+                "economy": float(eco) if eco is not None else (round(runs * 6.0 / balls, 2) if balls else None),
+            })
+        total = score_by_inning.get(label) or {}
+        total_runs = total.get("r")
+        if total_runs is None:
+            total_runs = sum(int(b["runs"] or 0) for b in batting)
+        total_wickets = total.get("w")
+        if total_wickets is None:
+            total_wickets = sum(1 for b in batting if not b["not_out"])
+        overs_raw = total.get("o")
+        legal_balls = _cd_overs_to_balls(overs_raw)
+        if overs_raw is None:
+            legal_balls = sum(int(b["balls"] or 0) for b in batting)
+            overs_raw = f"{legal_balls // 6}.{legal_balls % 6}"
+        total_runs = int(total_runs or 0)
+        innings.append({
+            "innings_number": index + 1,
+            "batting_team": {"id": None, "name": batting_team},
+            "bowling_team": {"id": None, "name": bowling_team},
+            "is_super_over": "super over" in label.lower(),
+            "declared": False, "forfeited": False, "target": None,
+            "total_runs": total_runs, "total_wickets": int(total_wickets or 0),
+            "legal_balls": legal_balls, "overs": str(overs_raw),
+            "run_rate": round(total_runs * 6.0 / legal_balls, 2) if legal_balls else None,
+            "extras": {}, "batting": batting, "bowling": bowling,
+            "fall_of_wickets": [], "partnerships": [], "has_ball_by_ball": False,
+        })
+    start = _cd_time(d.get("dateTimeGMT"))
+    status = str(d.get("status") or "").strip()
+    started = bool(d.get("matchStarted"))
+    ended = bool(d.get("matchEnded"))
+    toss_winner = str(d.get("tossWinner") or "").strip()
+    toss_choice = str(d.get("tossChoice") or "").strip()
+    toss = None
+    if toss_winner or toss_choice:
+        # CricketData sends the toss winner in lower case.
+        named = next((t for t in teams if t.lower() == toss_winner.lower()), toss_winner.title())
+        toss = {"winner_team_id": None, "winner": named or None, "decision": toss_choice or None, "uncontested": False}
+    winner = str(d.get("matchWinner") or "").strip() or None
+    outcome = {"result": None, "winner_team_id": None, "winner": winner,
+               "by_runs": None, "by_wickets": None, "by_innings": None, "method": None,
+               "text": status or None}
+    venue = str(d.get("venue") or "").strip()
+    return {
+        "id": _cd_numeric_id(source_id, start),
+        "source_id": source_id,
+        "source": "cricketdata",
+        "is_live": started and not ended,
+        "match_started": started,
+        "match_ended": ended,
+        "status": status,
+        "match_date": start.strftime("%Y-%m-%dT%H:%M:%SZ") if start else None,
+        "match_type": str(d.get("matchType") or "").strip() or None,
+        "gender": None,
+        "event_name": str(d.get("name") or "").strip() or None,
+        "competition": None,
+        "venue": {"id": None, "name": venue, "city": None, "country": None} if venue else None,
+        "teams": [{"id": None, "name": t} for t in teams],
+        "toss": toss,
+        "outcome": outcome,
+        "player_of_match": [],
+        "officials": {},
+        "innings": innings,
+        "match_statistics": None,
+        "data": {
+            "has_ball_by_ball": False,
+            "data_completeness": "live_scorecard",
+            "verification_status": "provider_data",
+            "source": {"slug": "cricketdata", "name": "CricketData API (cricapi.com)",
+                       "url": None, "license": None, "license_url": None,
+                       "attribution": "Live scorecard from CricketData API, shown as received."},
+            "source_url": None,
+            "source_match_id": source_id,
+            "imported_at": None,
+            "limitations": "Live scorecard from CricketData, shown as received. It is not part of KRIKORA's stored history. "
+                           "Extras, fall of wickets and partnerships are not sent by the provider.",
+        },
+        "record_type": "live",
+    }
+
 
 def get_live_provider() -> LiveMatchProvider:
     settings = get_settings()
@@ -564,6 +719,28 @@ def live_fixtures(days: int = 7) -> dict[str, Any]:
         "fetched_at": datetime.now(timezone.utc).isoformat(),
         "count": len(fixtures), "fixtures": fixtures,
         "note": "Upcoming matches from %s for the next %d day(s), shown as received." % (provider.display_name, days),
+    }
+
+
+def live_match_detail(source_id: str) -> dict[str, Any]:
+    provider = get_live_provider()
+    st = provider.status()
+    if not st.get("enabled"):
+        return {"enabled": False, "provider": st.get("provider"), "message": st.get("message"), "match": None}
+    try:
+        detail = provider.match_detail(source_id)
+    except Exception as exc:
+        return {"enabled": True, "provider": provider.slug, "provider_name": provider.display_name,
+                "error": _provider_error(exc, provider.display_name), "match": None}
+    if detail is None:
+        return {"enabled": True, "provider": provider.slug, "provider_name": provider.display_name,
+                "error": "No live scorecard is available for this match from %s." % provider.display_name,
+                "match": None}
+    return {
+        "enabled": True, "provider": provider.slug, "provider_name": provider.display_name,
+        "fetched_at": datetime.now(timezone.utc).isoformat(),
+        "match": detail,
+        "note": "Live scorecard from %s, shown as received. Not part of KRIKORA's stored history." % provider.display_name,
     }
 
 

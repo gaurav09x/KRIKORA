@@ -82,6 +82,11 @@ def live_recent(days: int = Query(7, ge=1, le=30)) -> dict[str, Any]:
     return live_svc.live_recent(days)
 
 
+@router.get("/live/match/{source_id}")
+def live_match_detail(source_id: str) -> dict[str, Any]:
+    return live_svc.live_match_detail(source_id)
+
+
 @router.get("/config/brand")
 def brand() -> dict[str, Any]:
     s = get_settings()
