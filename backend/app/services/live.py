@@ -14,18 +14,24 @@ Responses are cached to protect the API quota.
 """
 from __future__ import annotations
 
+import json
 import logging
+import os
 import re
+import threading
 import time
 import zlib
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any, Callable, Protocol
 
 import httpx
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+
+logger = logging.getLogger(__name__)
 
 # The upstream APIs take the key in the query string. Silence httpx request
 # logging so the upstream URL (and the key) is never written to server logs.
@@ -90,7 +96,10 @@ def _category_priority(category: str) -> int:
 _CACHE: dict[str, tuple[float, Any]] = {}
 # Last good list per endpoint. It is kept after the short cache expires so a
 # failed call (for example, the daily quota is used up) can show old data.
+# It is also saved to a JSON file so it survives an API restart.
 _LAST_GOOD: dict[str, dict[str, Any]] = {}
+_LAST_GOOD_LOCK = threading.Lock()
+_LAST_GOOD_LOADED = False
 
 DECISION_EVIDENCE = [
     {
@@ -134,16 +143,60 @@ def _cached(key: str, fetch: Callable[[], Any], ttl: float | None = None) -> Any
     return value
 
 
+def _last_good_path() -> Path:
+    return get_settings().data_dir / "live_last_good.json"
+
+
+def _load_last_good() -> None:
+    global _LAST_GOOD_LOADED
+    if _LAST_GOOD_LOADED:
+        return
+    _LAST_GOOD_LOADED = True
+    try:
+        raw = _last_good_path().read_text(encoding="utf-8")
+        data = json.loads(raw)
+    except FileNotFoundError:
+        return
+    except Exception:
+        logger.warning("Could not read the saved live lists. The fallback starts empty.")
+        return
+    if not isinstance(data, dict):
+        return
+    for key, entry in data.items():
+        if (
+            isinstance(entry, dict)
+            and entry.get("provider")
+            and entry.get("fetched_at")
+            and isinstance(entry.get("items"), list)
+        ):
+            _LAST_GOOD.setdefault(key, entry)
+
+
+def _save_last_good() -> None:
+    path = _last_good_path()
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_text(json.dumps(_LAST_GOOD, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, path)
+    except Exception:
+        logger.warning("Could not save the live lists to disk. The fallback stays in memory only.")
+
+
 def _remember_good(key: str, provider_slug: str, items: list[dict[str, Any]]) -> None:
-    _LAST_GOOD[key] = {
-        "provider": provider_slug,
-        "fetched_at": datetime.now(timezone.utc).isoformat(),
-        "items": list(items),
-    }
+    with _LAST_GOOD_LOCK:
+        _LAST_GOOD[key] = {
+            "provider": provider_slug,
+            "fetched_at": datetime.now(timezone.utc).isoformat(),
+            "items": list(items),
+        }
+        _save_last_good()
 
 
 def _last_good(key: str, provider_slug: str) -> dict[str, Any] | None:
-    entry = _LAST_GOOD.get(key)
+    with _LAST_GOOD_LOCK:
+        _load_last_good()
+        entry = _LAST_GOOD.get(key)
     if entry and entry.get("provider") == provider_slug:
         return entry
     return None
