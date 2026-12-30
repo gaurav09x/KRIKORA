@@ -430,6 +430,78 @@ def test_live_match_detail_second_call_uses_cache(monkeypatch):
     live_svc._CACHE.clear()
 
 
+def test_live_match_detail_falls_back_to_last_good_scorecard(monkeypatch, tmp_path):
+    import json
+
+    from app.services import live as live_svc
+
+    live_svc._LAST_GOOD.clear()
+    live_svc._LAST_GOOD_LOADED = False
+    saved = tmp_path / "live_last_good.json"
+    monkeypatch.setattr(live_svc, "_last_good_path", lambda: saved)
+    state = {"mode": "ok"}
+    scorecard = {
+        "source_id": "cd-1", "source": "cricketdata", "record_type": "live",
+        "teams": [{"id": None, "name": "Team A"}, {"id": None, "name": "Team B"}],
+        "innings": [{"innings_number": 1, "total_runs": 180, "total_wickets": 6}],
+    }
+
+    class FakeProvider:
+        slug = "cricketdata"
+        display_name = "CricketData API (cricapi.com)"
+
+        def status(self):
+            return {"enabled": True, "provider": self.slug}
+
+        def match_detail(self, source_id):
+            if source_id != "cd-1":
+                return None
+            if state["mode"] == "fail":
+                raise ValueError("hits today exceeded hits limit")
+            if state["mode"] == "none":
+                return None
+            return dict(scorecard)
+
+    monkeypatch.setattr(live_svc, "get_live_provider", lambda: FakeProvider())
+
+    good = live_svc.live_match_detail("cd-1")
+    assert not good.get("stale") and good["match"]["source_id"] == "cd-1"
+
+    # The scorecard is saved per match on disk.
+    on_disk = json.loads(saved.read_text(encoding="utf-8"))
+    assert set(on_disk) == {"detail:cd-1"}
+    assert on_disk["detail:cd-1"]["items"][0]["source_id"] == "cd-1"
+
+    # Restart, then the provider fails: the saved scorecard comes back as stale.
+    live_svc._LAST_GOOD.clear()
+    live_svc._LAST_GOOD_LOADED = False
+    state["mode"] = "fail"
+    stale = live_svc.live_match_detail("cd-1")
+    assert stale["provider"] == "cricketdata"
+    assert stale["provider_name"] == "CricketData API (cricapi.com)"
+    assert stale["stale"] is True
+    assert stale["match"] == scorecard
+    assert stale["cached_at"] == stale["fetched_at"]
+    assert "last successful call" in stale["note"]
+    assert "Live scorecard from CricketData" in stale["note"]
+    assert "hits today exceeded" in stale["error"]
+
+    # A provider answer with no scorecard also falls back to the saved one.
+    live_svc._LAST_GOOD.clear()
+    live_svc._LAST_GOOD_LOADED = False
+    state["mode"] = "none"
+    empty = live_svc.live_match_detail("cd-1")
+    assert empty["stale"] is True and empty["match"] == scorecard
+
+    # A match with no saved scorecard still gives an error and no match.
+    missing = live_svc.live_match_detail("cd-unknown")
+    assert "match" in missing and missing["match"] is None
+    assert "stale" not in missing
+    assert "No live scorecard is available" in missing["error"]
+    live_svc._LAST_GOOD.clear()
+    live_svc._LAST_GOOD_LOADED = False
+
+
 def test_match_insights_and_structured_query(client):
     m = client.get("/api/v1/matches?sort=date_asc").json()["items"][0]
     ins = client.get(f"/api/v1/matches/{m['id']}/insights").json()

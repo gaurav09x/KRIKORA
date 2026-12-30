@@ -3,6 +3,11 @@
 Decision date: 16 December 2026
 Decision: **Professional live scoring is DISABLED.** The zero-cost gate is not met by any evaluated source.
 
+## Update: 28 December 2026 — live scorecard endpoint and detail page
+The live list now gives each match a `source_id`: the real CricketData match UUID. `LiveMatch.id` stays the CRC32 integer used before. `GET /api/v1/live/match/{source_id}` calls CricketData `/match_scorecard` and returns a `match` object shaped like `MatchDetail` (teams, toss, outcome, innings, batting and bowling rows). The answer is cached per match: 10 minutes while the match is live, 24 hours when it has ended. A finished match costs one CricketData hit per day, so the 100 hits/day free limit is not used up by repeat views. The response has `enabled`, `provider`, `provider_name`, `match` and `note`; when the provider is off or has no scorecard, `match` is null and `message` or `error` says why. The key stays on the server. CricketData does not send extras, fall of wickets or partnerships, so these stay empty. Live scorecards are not part of KRIKORA's stored history and carry the label `PROVIDER DATA`.
+
+In the app, live and recent cards on the Home and Live screens open a new detail screen (`LiveMatchDetailScreen`). The Live screen also shows a "Recent results · last 7 days" section. The full preview (`preview/full.html`) does the same.
+
 ## Update: 18 December 2026 — CricketData option (active)
 The deployment owner supplied a CricketData API key (cricapi.com). A `CricketDataLiveProvider` now exists in `app/services/live.py`. To enable live scores set `LIVE_PROVIDER=cricketdata` and `CRICKETDATA_API_KEY=<key>` in the server `.env` file and restart the API. The key stays on the server. `GET /api/v1/live/status`, `/live/matches` and `/live/fixtures` then return CricketData matches: one upstream call (`/cricScore`, cached 60 s) gives live matches and matches for the next 7 days. Free plan limit is 100 hits per day. CricketData has no venue field, and its status text is shown as received. Live matches include only entries where `ms` is `live` and the status is not `Match starts at ...`.
 

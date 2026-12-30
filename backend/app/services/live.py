@@ -952,25 +952,41 @@ def live_fixtures(days: int = 7) -> dict[str, Any]:
     }
 
 
+def _stale_match_detail(key: str, provider: Any, error: str, note: str) -> dict[str, Any]:
+    old = _last_good(key, provider.slug)
+    if old is None or not old["items"]:
+        return {"enabled": True, "provider": provider.slug, "provider_name": provider.display_name,
+                "error": error, "match": None}
+    return {
+        "enabled": True, "provider": provider.slug, "provider_name": provider.display_name,
+        "error": error, "stale": True, "cached_at": old["fetched_at"],
+        "fetched_at": old["fetched_at"], "match": old["items"][0],
+        "note": _stale_note(old["fetched_at"], note),
+    }
+
+
 def live_match_detail(source_id: str) -> dict[str, Any]:
     provider = get_live_provider()
     st = provider.status()
     if not st.get("enabled"):
         return {"enabled": False, "provider": st.get("provider"), "message": st.get("message"), "match": None}
+    key = "detail:%s" % source_id
+    note = "Live scorecard from %s, shown as received. Not part of KRIKORA's stored history." % provider.display_name
     try:
         detail = provider.match_detail(source_id)
     except Exception as exc:
-        return {"enabled": True, "provider": provider.slug, "provider_name": provider.display_name,
-                "error": _provider_error(exc, provider.display_name), "match": None}
+        error = _provider_error(exc, provider.display_name)
+        return _stale_match_detail(key, provider, error, note)
     if detail is None:
-        return {"enabled": True, "provider": provider.slug, "provider_name": provider.display_name,
-                "error": "No live scorecard is available for this match from %s." % provider.display_name,
-                "match": None}
+        error = "No live scorecard is available for this match from %s." % provider.display_name
+        return _stale_match_detail(key, provider, error, note)
+    # Keep the last good scorecard per match so a failed call can show it.
+    _remember_good(key, provider.slug, [detail])
     return {
         "enabled": True, "provider": provider.slug, "provider_name": provider.display_name,
         "fetched_at": datetime.now(timezone.utc).isoformat(),
         "match": detail,
-        "note": "Live scorecard from %s, shown as received. Not part of KRIKORA's stored history." % provider.display_name,
+        "note": note,
     }
 
 

@@ -45,6 +45,8 @@ import com.krikora.app.feature.home.HomeScreen
 import com.krikora.app.feature.home.HomeViewModel
 import com.krikora.app.feature.intelligence.IntelligenceScreen
 import com.krikora.app.feature.intelligence.IntelligenceViewModel
+import com.krikora.app.feature.live.LiveMatchDetailScreen
+import com.krikora.app.feature.live.LiveMatchDetailViewModel
 import com.krikora.app.feature.live.LiveScreen
 import com.krikora.app.feature.live.LiveViewModel
 import com.krikora.app.feature.matches.MatchDetailScreen
@@ -167,11 +169,20 @@ fun KrikoraRoot(container: AppContainer) {
                     onOpenIntelligence = { navController.navigate("intelligence") },
                     onOpenHub = { navController.navigate("hub") },
                     onOpenLive = { navController.navigate("live") },
+                    onOpenLiveMatch = { match -> match.sourceId?.let { navController.navigate("live_match/$it") } ?: navController.navigate("live") },
                 )
             }
             composable("live") {
                 val vm: LiveViewModel = viewModel(factory = container.viewModelFactory { LiveViewModel(container.repository) })
-                LiveScreen(viewModel = vm, onBack = { navController.popBackStack() })
+                LiveScreen(viewModel = vm, onBack = { navController.popBackStack() }, onOpenMatch = { match -> match.sourceId?.let { navController.navigate("live_match/$it") } })
+            }
+            composable(
+                route = "live_match/{sourceId}",
+                arguments = listOf(navArgument("sourceId") { type = NavType.StringType }),
+            ) { entry ->
+                val sourceId = entry.arguments?.getString("sourceId") ?: ""
+                val vm: LiveMatchDetailViewModel = viewModel(key = "live_match_$sourceId", factory = container.viewModelFactory { LiveMatchDetailViewModel(container.repository, sourceId) })
+                LiveMatchDetailScreen(viewModel = vm, onBack = { navController.popBackStack() })
             }
             composable("matches") {
                 val vm: MatchesViewModel = viewModel(factory = container.viewModelFactory { MatchesViewModel(container.repository) })

@@ -234,6 +234,7 @@ fun HomeScreen(
     onOpenIntelligence: () -> Unit,
     onOpenHub: () -> Unit,
     onOpenLive: () -> Unit = {},
+    onOpenLiveMatch: (LiveMatch) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val liveOn = state.live?.liveScoringEnabled == true
@@ -268,7 +269,7 @@ fun HomeScreen(
                     autoScroll = true,
                     onFilter = { viewModel.setFilter("live", it) },
                     onToggleShowAll = { viewModel.toggleShowAll("live") },
-                    onClick = onOpenLive,
+                    onClick = onOpenLiveMatch,
                 )
             }
             item {
@@ -284,7 +285,7 @@ fun HomeScreen(
                     autoScroll = false,
                     onFilter = { viewModel.setFilter("upcoming", it) },
                     onToggleShowAll = { viewModel.toggleShowAll("upcoming") },
-                    onClick = onOpenLive,
+                    onClick = onOpenLiveMatch,
                 )
             }
             item {
@@ -300,7 +301,7 @@ fun HomeScreen(
                     autoScroll = false,
                     onFilter = { viewModel.setFilter("recent", it) },
                     onToggleShowAll = { viewModel.toggleShowAll("recent") },
-                    onClick = onOpenLive,
+                    onClick = onOpenLiveMatch,
                 )
             }
             item {
@@ -437,7 +438,7 @@ private fun MatchSection(
     autoScroll: Boolean,
     onFilter: (String?) -> Unit,
     onToggleShowAll: () -> Unit,
-    onClick: () -> Unit,
+    onClick: (LiveMatch) -> Unit,
 ) {
     val categories = listOf("international", "league", "domestic", "other")
         .filter { c -> matches.any { categoryOf(it) == c } }
@@ -505,7 +506,7 @@ private fun MatchSection(
                         section = section,
                         wide = true,
                         modifier = Modifier.padding(vertical = 5.dp),
-                        onClick = onClick,
+                        onClick = { onClick(match) },
                     )
                 }
             }
@@ -518,7 +519,7 @@ private fun MatchSection(
                 modifier = Modifier.padding(vertical = 4.dp),
             ) {
                 items(filtered.size) { index ->
-                    LiveMatchCard(match = filtered[index], section = section, wide = false, onClick = onClick)
+                    LiveMatchCard(match = filtered[index], section = section, wide = false, onClick = { onClick(filtered[index]) })
                 }
             }
         }
@@ -527,7 +528,7 @@ private fun MatchSection(
 
 /** Live cards slide to the left on their own. Dragging pauses the motion. */
 @Composable
-private fun MarqueeRow(matches: List<LiveMatch>, section: String, onClick: () -> Unit) {
+private fun MarqueeRow(matches: List<LiveMatch>, section: String, onClick: (LiveMatch) -> Unit) {
     val loop = matches + matches
     val listState = rememberLazyListState()
 
@@ -555,7 +556,7 @@ private fun MarqueeRow(matches: List<LiveMatch>, section: String, onClick: () ->
         modifier = Modifier.padding(vertical = 4.dp),
     ) {
         items(loop.size) { index ->
-            LiveMatchCard(match = loop[index], section = section, wide = false, onClick = onClick)
+            LiveMatchCard(match = loop[index], section = section, wide = false, onClick = { onClick(loop[index]) })
         }
     }
 }

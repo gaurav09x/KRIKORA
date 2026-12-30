@@ -1019,6 +1019,7 @@ function renderDetail() {
   if (d.kind === 'hub') return renderHubDetail(d);
   if (d.kind === 'ku') return renderKuDetail(d);
   if (d.kind === 'live') return renderLiveDetail(d);
+  if (d.kind === 'live_match') return renderLiveMatchDetail(d);
   return '';
 }
 
@@ -1634,8 +1635,12 @@ async function loadDetail() {
     else if (d.kind === 'hub') d.data = {};
     else if (d.kind === 'ku') d.data = await KU.load(d.id);
     else if (d.kind === 'live') {
-      const res = await Promise.all([get('/live/matches'), get('/live/fixtures')]);
-      d.data = { matches: res[0], fixtures: res[1] };
+      const res = await Promise.all([get('/live/matches'), get('/live/fixtures'), get('/live/recent').catch(e => ({ enabled: true, error: e.message || 'Recent results could not be loaded.', matches: [] }))]);
+      d.data = { matches: res[0], fixtures: res[1], recent: res[2] };
+    }
+    else if (d.kind === 'live_match') {
+      d.data = await get('/live/match/' + encodeURIComponent(d.id));
+      d.idx = 0;
     }
     d.error = null;
   } catch (e) { d.error = e.message; }
@@ -2155,7 +2160,8 @@ function liveMatchCard(m) {
   const dt = m.starting_at
     ? fmtDate(m.starting_at) + (m.starting_at.length >= 16 ? ' · ' + m.starting_at.slice(11, 16) + ' UTC' : '')
     : '—';
-  let out = '<div class="card-wrap"><div class="card"><div class="mc-top">' +
+  const openAttr = m.source_id ? ' click" data-act="live-open" data-val="' + esc(m.source_id) : '';
+  let out = '<div class="card-wrap"><div class="card' + openAttr + '"><div class="mc-top">' +
     (m.is_live ? '<span class="pill lime">LIVE</span>' : '<span class="pill outline">' + esc(liveStatusLabel(m.status).toUpperCase() || 'MATCH') + '</span>') +
     (m.format ? ' <span class="pill">' + esc(m.format) + '</span>' : '') +
     '<span class="grow"></span><span class="mc-date">' + esc(dt) + '</span></div>';
@@ -2189,8 +2195,81 @@ function renderLiveDetail(d) {
   else if (!upcoming.length) out += '<div class="pad-x"><div class="card"><div class="body-sm">' +
     esc(f.message || 'No upcoming fixtures were returned for the next 7 days.') + '</div></div></div>';
   else out += upcoming.map(liveMatchCard).join('');
+  const r = data.recent || {};
+  const recent = r.matches || [];
+  out += '<div class="pad-x" style="margin-top:12px"><div class="section-title">Recent results · last 7 days</div></div>';
+  if (r.error) out += errorView(r.error, 'live-refresh');
+  else if (!recent.length) out += '<div class="pad-x"><div class="card"><div class="body-sm">' +
+    esc(r.message || 'No recent results were returned for the last 7 days.') + '</div></div></div>';
+  else out += recent.map(liveMatchCard).join('');
   const noteText = m.note || f.note || '';
   if (noteText) out += '<div class="pad-x"><div class="body-sm" style="margin-top:6px">' + esc(noteText) + '</div></div>';
+  return out + '<div class="bottom-gap"></div>';
+}
+
+function liveInnBlock(inn) {
+  const bat = (inn.batting || []).filter(b => b.batted !== false);
+  const bowl = inn.bowling || [];
+  const row = (cells, head) => '<div class="mc-top" style="gap:0;padding:3px 0">' + cells.map((c, i) =>
+    '<div class="' + (head ? 'label-sm' : 'body-sm') + '" style="' + (i === 0 ? 'flex:1;min-width:0;font-weight:' + (head ? '500' : '600') : 'width:' + (i === 5 ? '44px' : '30px') + ';text-align:right') + '">' + esc(String(c == null ? '' : c)) + '</div>').join('') + '</div>';
+  let out = '<div class="pad-x"><div class="row-between"><div class="title-md">' + esc((inn.batting_team && inn.batting_team.name) || 'Innings') + ' — ' + esc(String(inn.total_runs)) + '/' + esc(String(inn.total_wickets)) + '</div>' +
+    '<div class="body-sm">' + esc(inn.overs || '') + ' ov · RR ' + esc(inn.run_rate == null ? '—' : Number(inn.run_rate).toFixed(2)) + '</div></div></div>';
+  out += '<div class="pad-x"><div class="section-title">Batting</div><div class="card"><div class="card-body">';
+  out += row(['Batter', 'R', 'B', '4s', '6s', 'SR'], true);
+  bat.forEach(b => {
+    out += row([b.player + (b.not_out ? ' *' : ''), b.runs, b.balls, b.fours, b.sixes, b.strike_rate == null ? '—' : Number(b.strike_rate).toFixed(1)], false);
+    if (!b.not_out && b.dismissal_kind) out += '<div class="label-sm" style="padding-bottom:6px">' + esc(b.dismissal_kind) + '</div>';
+  });
+  out += '<div class="title-sm" style="padding:4px 0">Total ' + esc(String(inn.total_runs)) + '/' + esc(String(inn.total_wickets)) + ' (' + esc(inn.overs || '') + ' overs)</div>';
+  out += '</div></div></div>';
+  out += '<div class="pad-x"><div class="section-title">Bowling</div><div class="card"><div class="card-body">';
+  out += row(['Bowler', 'O', 'M', 'R', 'W', 'Econ'], true);
+  bowl.forEach(b => { out += row([b.player, b.overs, b.maidens, b.runs_conceded, b.wickets, b.economy == null ? '—' : Number(b.economy).toFixed(2)], false); });
+  out += '</div></div></div>';
+  return out;
+}
+
+function renderLiveMatchDetail(d) {
+  const data = d.data || {};
+  const m = data.match;
+  const title = m && m.teams && m.teams.length ? m.teams.map(t => t.name).join(' vs ') : 'Live scorecard';
+  const sub = [data.provider_name, m && m.match_type, m && m.venue && m.venue.name, m && m.match_date].filter(Boolean).join(' · ');
+  let out = screenHeader(title, sub, true,
+    '<button class="icon-btn" data-act="live-match-refresh" aria-label="Refresh">' + icon('refresh', 22) + '</button>');
+  if (d.loading) return out + loadingView('Loading scorecard…');
+  if (!m) return out + errorView(data.error || data.message || 'No scorecard is available for this match.', 'live-match-refresh');
+  out += '<div class="pad-x"><div class="card"><div class="card-body">' +
+    '<div class="mc-top">' + (m.record_type === 'live' ? '<span class="pill lime">LIVE</span> ' : '') +
+    (m.match_type ? '<span class="pill">' + esc(String(m.match_type).toUpperCase()) + '</span>' : '') +
+    '<span class="grow"></span><span class="pill outline">PROVIDER DATA</span></div>';
+  const scoreOf = t => {
+    const inn = (m.innings || []).filter(i => !i.is_super_over).find(i => i.batting_team && t && i.batting_team.name === t.name);
+    return inn ? inn.total_runs + '/' + inn.total_wickets + ' (' + inn.overs + ')' : '—';
+  };
+  out += '<div style="margin-top:10px">' + (m.teams || []).map(t =>
+    '<div class="mt-row"><div class="mt-name clamp1">' + esc(t.name) + '</div><div class="mt-score">' + esc(scoreOf(t)) + '</div></div>').join('') + '</div>';
+  if (m.outcome && m.outcome.text) out += '<div class="mc-outcome" style="margin-top:10px">' + esc(m.outcome.text) + '</div>';
+  if (m.toss && m.toss.winner) out += '<div class="body-sm" style="margin-top:6px">' + esc(m.toss.winner + ' won the toss and chose to ' + (m.toss.decision || 'bat')) + '</div>';
+  out += '</div></div></div>';
+  const inns = m.innings || [];
+  if (!inns.length) {
+    out += '<div class="pad-x" style="margin-top:12px"><div class="section-title">Scorecard</div><div class="card"><div class="card-body"><div class="body-sm">The provider has not sent a scorecard for this match yet. Check again after play starts.</div></div></div></div>';
+  } else {
+    const idx = Math.min(d.idx || 0, inns.length - 1);
+    out += '<div class="pills-row" style="margin-top:10px">' + inns.map((inn, i) =>
+      '<button class="spill' + (i === idx ? ' sel' : '') + '" data-act="live-match-inn" data-val="' + i + '">' +
+      esc(((inn.batting_team && inn.batting_team.name) || 'Innings') + ' ' + inn.total_runs + '/' + inn.total_wickets + (inn.is_super_over ? ' (Super Over)' : '')) + '</button>').join('') + '</div>';
+    out += liveInnBlock(inns[idx]);
+  }
+  const lim = m.data && m.data.limitations;
+  out += '<div class="pad-x" style="margin-top:12px"><div class="section-title">Match information</div><div class="card"><div class="card-body">' +
+    kv('Competition', (m.event_name || (m.competition && m.competition.name) || '—')) +
+    kv('Date', m.match_date ? fmtDate(m.match_date) : '—') +
+    kv('Venue', (m.venue && m.venue.name) || '—') +
+    kv('Source', (m.data && m.data.source && m.data.source.name) || data.provider_name || '—') +
+    kv('Match ID at source', (m.data && m.data.source_match_id) || m.source_id || '—') +
+    (lim ? '<div class="label-sm" style="margin-top:6px">' + esc(lim) + '</div>' : '') +
+    '</div></div></div>';
   return out + '<div class="bottom-gap"></div>';
 }
 
@@ -2259,7 +2338,7 @@ function hmCard(m, sec, wide) {
   else if (sec === 'recent') pill = '<span class="pill amber">RESULT</span>';
   else pill = '<span class="pill turf">UPCOMING</span>';
   const note = sec === 'live' ? (m.note || m.status || '') : sec === 'recent' ? (m.status || m.note || '') : (liveStatusLabel(m.status) || m.note || '');
-  let out = '<div class="hm-card hm-' + sec + (wide ? ' wide' : '') + ' click" data-act="goto" data-target="live">' +
+  let out = '<div class="hm-card hm-' + sec + (wide ? ' wide' : '') + ' click" data-act="' + (m.source_id ? 'live-open" data-val="' + esc(m.source_id) : 'goto" data-target="live') + '">' +
     '<div class="hm-top">' + pill +
     (fmt ? '<span class="pill">' + esc(fmt) + '</span>' : '') +
     '<span class="grow"></span>' +
@@ -2432,6 +2511,16 @@ document.addEventListener('click', e => {
   if (act === 'live-refresh') {
     cache.clear();
     if (S.detail) { S.detail.loading = true; S.detail.error = null; S.detail.data = null; render(false); loadDetail(); }
+    return;
+  }
+  if (act === 'live-open') { openDetail('live_match', val); return; }
+  if (act === 'live-match-refresh') {
+    cache.clear();
+    if (S.detail) { S.detail.loading = true; S.detail.error = null; S.detail.data = null; render(false); loadDetail(); }
+    return;
+  }
+  if (act === 'live-match-inn') {
+    if (S.detail) { S.detail.idx = Number(val) || 0; render(false); }
     return;
   }
   if (act === 'm-format') { if ((m.format || '') === val) return; m.format = val || null; loadMatches(true); return; }

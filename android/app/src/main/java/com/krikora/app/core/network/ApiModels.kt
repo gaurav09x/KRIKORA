@@ -860,6 +860,8 @@ data class LiveMatchDetailResponse(
     val match: MatchDetail? = null,
     val note: String? = null,
     @SerialName("fetched_at") val fetchedAt: String? = null,
+    val stale: Boolean = false,
+    @SerialName("cached_at") val cachedAt: String? = null,
 )
 
 @Serializable

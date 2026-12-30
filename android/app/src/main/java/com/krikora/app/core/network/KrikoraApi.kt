@@ -32,6 +32,9 @@ interface KrikoraApi {
     @GET("api/v1/live/recent")
     suspend fun liveRecent(@Query("days") days: Int = 7): LiveRecentResponse
 
+    @GET("api/v1/live/match/{sourceId}")
+    suspend fun liveMatchDetail(@Path("sourceId") sourceId: String): LiveMatchDetailResponse
+
     @GET("api/v1/coverage/summary")
     suspend fun coverageSummary(): CoverageSummary
 

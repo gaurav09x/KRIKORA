@@ -7,6 +7,7 @@ import com.krikora.app.core.network.ApiProvider
 import com.krikora.app.core.network.AppRelease
 import com.krikora.app.core.network.BrandConfig
 import com.krikora.app.core.network.ChasePrediction
+import com.krikora.app.core.network.LiveMatchDetailResponse
 import com.krikora.app.core.network.ChaseRequest
 import com.krikora.app.core.network.ChaseResponse
 import com.krikora.app.core.network.FallOfWicketsResponse
@@ -104,6 +105,9 @@ class CricketRepository(
 
     /** Recently finished matches from the configured provider. Never cached. */
     suspend fun liveRecent(days: Int = 7): LiveRecentResponse = apiProvider.api().liveRecent(days)
+
+    /** Scorecard for one live or recent provider match. Cached by the server, not here. */
+    suspend fun liveMatchDetail(sourceId: String): LiveMatchDetailResponse = apiProvider.api().liveMatchDetail(sourceId)
 
     suspend fun coverageSummary(): CachedResult<CoverageSummary> = cached("coverage_summary") { apiProvider.api().coverageSummary() }
 
