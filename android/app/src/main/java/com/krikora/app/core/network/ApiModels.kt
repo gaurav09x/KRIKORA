@@ -788,6 +788,7 @@ data class LiveVenue(
 @Serializable
 data class LiveMatch(
     val id: Int = 0,
+    @SerialName("source_id") val sourceId: String? = null,
     val status: String? = null,
     @SerialName("is_live") val isLive: Boolean = false,
     val live: Boolean = false,
@@ -815,6 +816,8 @@ data class LiveMatchesResponse(
     val matches: List<LiveMatch> = emptyList(),
     val note: String? = null,
     @SerialName("fetched_at") val fetchedAt: String? = null,
+    val stale: Boolean = false,
+    @SerialName("cached_at") val cachedAt: String? = null,
 )
 
 @Serializable
@@ -828,6 +831,8 @@ data class LiveFixturesResponse(
     val fixtures: List<LiveMatch> = emptyList(),
     val note: String? = null,
     @SerialName("fetched_at") val fetchedAt: String? = null,
+    val stale: Boolean = false,
+    @SerialName("cached_at") val cachedAt: String? = null,
 )
 
 @Serializable
@@ -839,6 +844,20 @@ data class LiveRecentResponse(
     val error: String? = null,
     val count: Int = 0,
     val matches: List<LiveMatch> = emptyList(),
+    val note: String? = null,
+    @SerialName("fetched_at") val fetchedAt: String? = null,
+    val stale: Boolean = false,
+    @SerialName("cached_at") val cachedAt: String? = null,
+)
+
+@Serializable
+data class LiveMatchDetailResponse(
+    val enabled: Boolean = false,
+    val provider: String? = null,
+    @SerialName("provider_name") val providerName: String? = null,
+    val message: String? = null,
+    val error: String? = null,
+    val match: MatchDetail? = null,
     val note: String? = null,
     @SerialName("fetched_at") val fetchedAt: String? = null,
 )

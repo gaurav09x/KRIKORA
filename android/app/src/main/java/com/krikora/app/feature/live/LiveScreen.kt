@@ -24,6 +24,7 @@ import androidx.lifecycle.viewModelScope
 import com.krikora.app.core.network.LiveFixturesResponse
 import com.krikora.app.core.network.LiveMatch
 import com.krikora.app.core.network.LiveMatchesResponse
+import com.krikora.app.core.network.LiveRecentResponse
 import com.krikora.app.core.network.LiveScoreRow
 import com.krikora.app.core.network.LiveStatus
 import com.krikora.app.core.network.LiveTeam
@@ -50,6 +51,7 @@ data class LiveUiState(
     val status: LiveStatus? = null,
     val matches: LiveMatchesResponse? = null,
     val fixtures: LiveFixturesResponse? = null,
+    val recent: LiveRecentResponse? = null,
 )
 
 class LiveViewModel(private val repository: CricketRepository) : androidx.lifecycle.ViewModel() {
@@ -70,13 +72,18 @@ class LiveViewModel(private val repository: CricketRepository) : androidx.lifecy
             try {
                 val matches = repository.liveMatches()
                 val fixtures = repository.liveFixtures(7)
+                val recent = runCatching { repository.liveRecent(7) }.getOrNull()
+                // A stale list already shows a note. Its error text is kept for
+                // the logs but not shown as a red error banner above the list.
+                val stale = matches.stale || fixtures.stale || recent?.stale == true
                 _state.value = LiveUiState(
                     loading = false,
                     refreshing = false,
-                    error = matches.error ?: fixtures.error,
+                    error = if (stale) null else (matches.error ?: fixtures.error),
                     status = status,
                     matches = matches,
                     fixtures = fixtures,
+                    recent = recent,
                 )
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
@@ -87,7 +94,7 @@ class LiveViewModel(private val repository: CricketRepository) : androidx.lifecy
 }
 
 @Composable
-fun LiveScreen(viewModel: LiveViewModel, onBack: () -> Unit) {
+fun LiveScreen(viewModel: LiveViewModel, onBack: () -> Unit, onOpenMatch: (LiveMatch) -> Unit = {}) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val enabled = state.status?.liveScoringEnabled == true
 
@@ -111,6 +118,7 @@ fun LiveScreen(viewModel: LiveViewModel, onBack: () -> Unit) {
             item {
                 Column(modifier = Modifier.padding(horizontal = 16.dp)) {
                     SectionTitle("Live now")
+                    StaleNote(state.matches?.stale == true, state.matches?.note)
                     if (liveNow.isEmpty()) {
                         KrikoraCard(padding = PaddingValues(14.dp)) {
                             Text(
@@ -122,10 +130,11 @@ fun LiveScreen(viewModel: LiveViewModel, onBack: () -> Unit) {
                     }
                 }
             }
-            items(liveNow.size) { index -> LiveMatchCard(liveNow[index]) }
+            items(liveNow.size) { index -> LiveMatchCard(liveNow[index], onClick = { onOpenMatch(liveNow[index]) }) }
             item {
                 Column(modifier = Modifier.padding(horizontal = 16.dp)) {
                     SectionTitle("Upcoming · next 7 days")
+                    StaleNote(state.fixtures?.stale == true, state.fixtures?.note)
                 }
             }
             val upcoming = state.fixtures?.fixtures.orEmpty().filter { !it.isLive }
@@ -142,7 +151,28 @@ fun LiveScreen(viewModel: LiveViewModel, onBack: () -> Unit) {
                     }
                 }
             }
-            items(upcoming.size) { index -> LiveMatchCard(upcoming[index]) }
+            items(upcoming.size) { index -> LiveMatchCard(upcoming[index], onClick = { onOpenMatch(upcoming[index]) }) }
+            val recent = state.recent?.matches.orEmpty()
+            item {
+                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    SectionTitle("Recent results · last 7 days")
+                    StaleNote(state.recent?.stale == true, state.recent?.note)
+                }
+            }
+            if (recent.isEmpty()) {
+                item {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                        KrikoraCard(padding = PaddingValues(14.dp)) {
+                            Text(
+                                text = state.recent?.message ?: "No recent results were returned for the last 7 days.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+            items(recent.size) { index -> LiveMatchCard(recent[index], onClick = { onOpenMatch(recent[index]) }) }
             item {
                 Column(modifier = Modifier.padding(horizontal = 16.dp).padding(top = 6.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
@@ -164,9 +194,22 @@ fun LiveScreen(viewModel: LiveViewModel, onBack: () -> Unit) {
 }
 
 @Composable
-private fun LiveMatchCard(match: LiveMatch) {
+private fun StaleNote(stale: Boolean, note: String?) {
+    if (!stale || note.isNullOrBlank()) return
+    Spacer(Modifier.height(4.dp))
+    Text(
+        text = note,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.primary,
+    )
+    Spacer(Modifier.height(4.dp))
+}
+
+@Composable
+private fun LiveMatchCard(match: LiveMatch, onClick: () -> Unit = {}) {
     KrikoraCard(
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp),
+        onClick = onClick.takeIf { match.sourceId != null },
         padding = PaddingValues(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

@@ -184,6 +184,250 @@ def test_live_is_honestly_disabled(client):
     assert status["decision_evidence"]
     assert client.get("/api/v1/live/matches").json()["matches"] == []
     assert client.get("/api/v1/live/fixtures").json()["fixtures"] == []
+    detail = client.get("/api/v1/live/match/abc").json()
+    assert detail["enabled"] is False and detail["match"] is None
+
+
+def test_live_lists_fall_back_to_last_good_call(monkeypatch, tmp_path):
+    from app.services import live as live_svc
+
+    live_svc._LAST_GOOD.clear()
+    state = {"fail": False}
+
+    class FakeProvider:
+        slug = "cricketdata"
+        display_name = "CricketData API (cricapi.com)"
+
+        def status(self):
+            return {"enabled": True, "provider": self.slug}
+
+        def live_matches(self):
+            if state["fail"]:
+                raise ValueError("hits today exceeded hits limit")
+            return [{"source_id": "m1", "priority": 10, "starting_at": "2026-12-28T08:00:00"}]
+
+        def fixtures(self, days=7):
+            if state["fail"]:
+                raise ValueError("hits today exceeded hits limit")
+            return [{"source_id": "f1", "priority": 10, "starting_at": "2026-12-29T08:00:00"}]
+
+        def recent_matches(self, days=7):
+            if state["fail"]:
+                raise ValueError("hits today exceeded hits limit")
+            return [{"source_id": "r1", "priority": 10, "starting_at": "2026-12-27T08:00:00"}]
+
+    import json
+
+    saved = tmp_path / "live_last_good.json"
+    monkeypatch.setattr(live_svc, "_last_good_path", lambda: saved)
+    monkeypatch.setattr(live_svc, "get_live_provider", lambda: FakeProvider())
+    assert live_svc.live_matches()["matches"][0]["source_id"] == "m1"
+    assert live_svc.live_fixtures(7)["fixtures"][0]["source_id"] == "f1"
+    assert live_svc.live_recent(7)["matches"][0]["source_id"] == "r1"
+
+    state["fail"] = True
+    live = live_svc.live_matches()
+    fixtures = live_svc.live_fixtures(7)
+    recent = live_svc.live_recent(7)
+    for res, field, sid in ((live, "matches", "m1"), (fixtures, "fixtures", "f1"), (recent, "matches", "r1")):
+        assert res["provider"] == "cricketdata"
+        assert res["provider_name"] == "CricketData API (cricapi.com)"
+        assert res["stale"] is True and res["count"] == 1
+        assert res[field][0]["source_id"] == sid
+        assert "last successful call" in res["note"]
+        assert res["cached_at"] == res["fetched_at"]
+        assert "hits today exceeded" in res["error"]
+
+    # The lists are saved to disk. After a restart (empty memory) the fallback still works.
+    on_disk = json.loads(saved.read_text(encoding="utf-8"))
+    assert set(on_disk) == {"live", "fixtures:7", "recent:7"}
+    assert on_disk["live"]["items"][0]["source_id"] == "m1"
+    live_svc._LAST_GOOD.clear()
+    live_svc._LAST_GOOD_LOADED = False
+    live = live_svc.live_matches()
+    fixtures = live_svc.live_fixtures(7)
+    recent = live_svc.live_recent(7)
+    assert live["stale"] is True and live["matches"][0]["source_id"] == "m1"
+    assert fixtures["stale"] is True and fixtures["fixtures"][0]["source_id"] == "f1"
+    assert recent["stale"] is True and recent["matches"][0]["source_id"] == "r1"
+    assert "last successful call" in live["note"]
+    live_svc._LAST_GOOD.clear()
+    live_svc._LAST_GOOD_LOADED = False
+
+
+def test_live_success_after_restart_keeps_other_saved_lists(monkeypatch, tmp_path):
+    import json
+
+    from app.services import live as live_svc
+
+    live_svc._LAST_GOOD.clear()
+    live_svc._LAST_GOOD_LOADED = False
+    saved = tmp_path / "live_last_good.json"
+    monkeypatch.setattr(live_svc, "_last_good_path", lambda: saved)
+    state = {"mode": "all"}
+
+    class FakeProvider:
+        slug = "cricketdata"
+        display_name = "CricketData API (cricapi.com)"
+
+        def status(self):
+            return {"enabled": True, "provider": self.slug}
+
+        def _answer(self, sid, fail):
+            if fail:
+                raise ValueError("hits today exceeded hits limit")
+            return [{"source_id": sid, "priority": 10, "starting_at": "2026-12-28T08:00:00"}]
+
+        def live_matches(self):
+            return self._answer("m1", state["mode"] == "none")
+
+        def fixtures(self, days=7):
+            return self._answer("f1", state["mode"] != "all")
+
+        def recent_matches(self, days=7):
+            return self._answer("r1", state["mode"] != "all")
+
+    monkeypatch.setattr(live_svc, "get_live_provider", lambda: FakeProvider())
+    # First run: all three lists succeed and are saved.
+    live_svc.live_matches()
+    live_svc.live_fixtures(7)
+    live_svc.live_recent(7)
+
+    # Restart: memory is empty, the file stays. Only the live list succeeds.
+    live_svc._LAST_GOOD.clear()
+    live_svc._LAST_GOOD_LOADED = False
+    state["mode"] = "live_only"
+    live = live_svc.live_matches()
+    assert not live.get("stale") and live["matches"][0]["source_id"] == "m1"
+
+    # The save must keep the other two lists on disk.
+    on_disk = json.loads(saved.read_text(encoding="utf-8"))
+    assert set(on_disk) == {"live", "fixtures:7", "recent:7"}
+    assert on_disk["fixtures:7"]["items"][0]["source_id"] == "f1"
+    assert on_disk["recent:7"]["items"][0]["source_id"] == "r1"
+    assert on_disk["live"]["items"][0]["source_id"] == "m1"
+
+    # After another restart the failed lists still come from the saved file.
+    live_svc._LAST_GOOD.clear()
+    live_svc._LAST_GOOD_LOADED = False
+    state["mode"] = "none"
+    fixtures = live_svc.live_fixtures(7)
+    recent = live_svc.live_recent(7)
+    assert fixtures["stale"] is True and fixtures["fixtures"][0]["source_id"] == "f1"
+    assert recent["stale"] is True and recent["matches"][0]["source_id"] == "r1"
+    live_svc._LAST_GOOD.clear()
+    live_svc._LAST_GOOD_LOADED = False
+
+
+def test_live_match_detail_maps_cricketdata_scorecard():
+    from app.services import live as live_svc
+
+    sample = {
+        "id": "cd-uuid-1", "name": "Team A vs Team B, 1st T20", "matchType": "t20",
+        "status": "Team A won by 3 runs", "venue": "Ground", "dateTimeGMT": "2026-12-28T08:15:00",
+        "teams": ["Team A", "Team B"], "tossWinner": "team b", "tossChoice": "bowl",
+        "matchWinner": "Team A", "matchStarted": True, "matchEnded": True,
+        "score": [{"r": 198, "w": 8, "o": 20, "inning": "Team A Inning 1"}],
+        "scorecard": [{"inning": "Team A Inning 1", "totals": {"R": 199, "O": 20, "W": 4, "RR": 9.95}, "extras": {"r": 12, "b": 1, "lb": 2, "w": 8, "nb": 1, "p": 0},
+            "batting": [
+                {"batsman": {"name": "P One"}, "dismissal": "catch", "dismissal-text": "c X b Y", "bowler": {"name": "B One"}, "r": 17, "b": 17, "4s": 2, "6s": 0, "sr": 100},
+                {"batsman": {"name": "P Two"}, "dismissal-text": "not out", "r": 1, "b": 3, "4s": 0, "6s": 0, "sr": 33.33},
+                {"batsman": {"name": "P Three"}, "dismissal-text": "batting", "r": 30, "b": 20, "4s": 3, "6s": 0, "sr": 150},
+                {"batsman": {"name": "P Four"}, "dismissal-text": "did not bat", "r": 0, "b": 0, "4s": 0, "6s": 0, "sr": 0},
+                {"batsman": "P Five", "dismissal-text": "b Z", "r": 4, "b": 2, "4s": 1, "6s": 0, "sr": 200}],
+            "bowling": [{"bowler": {"name": "B One"}, "o": 3.4, "m": 0, "r": 16, "w": 1, "nb": 0, "wd": 1, "eco": 5.3},
+                {"bowler": "B Two", "o": "2.5", "m": 0, "r": 10, "w": 0, "eco": 3.53}]}],
+    }
+    detail = live_svc._map_cd_scorecard(sample, "cd-uuid-1")
+    assert detail["source_id"] == "cd-uuid-1"
+    assert detail["toss"]["winner"] == "Team B" and detail["toss"]["decision"] == "bowl"
+    assert detail["outcome"]["text"] == "Team A won by 3 runs"
+    inn = detail["innings"][0]
+    assert inn["batting_team"]["name"] == "Team A" and inn["bowling_team"]["name"] == "Team B"
+    # The totals block (R, O, W, RR) is used before the score list.
+    assert inn["total_runs"] == 199 and inn["total_wickets"] == 4 and inn["overs"] == "20"
+    assert inn["run_rate"] == 9.95
+    assert inn["batting"][0]["dismissal_kind"] == "c X b Y" and inn["batting"][0]["bowler"] == "B One"
+    assert inn["batting"][1]["not_out"] is True and inn["batting"][1]["batted"] is True
+    # "batting" means at the crease: not out, and no dismissal text on the card.
+    assert inn["batting"][2]["not_out"] is True and inn["batting"][2]["dismissal_kind"] is None
+    # "did not bat" is not shown as a batter who batted.
+    assert inn["batting"][3]["batted"] is False and inn["batting"][3]["not_out"] is False
+    assert inn["did_not_bat"] == ["P Four"]
+    assert inn["extras"] == {"wides": 8, "noballs": 1, "byes": 1, "legbyes": 2, "penalty": 0, "total": 12, "other": 0}
+    # A plain-string player name is still shown.
+    assert inn["batting"][4]["player"] == "P Five" and inn["batting"][4]["dismissal_kind"] == "b Z"
+    assert inn["bowling"][0]["balls"] == 22 and inn["bowling"][0]["wickets"] == 1
+    # Overs sent as text "2.5" become 17 balls and keep the text "2.5".
+    assert inn["bowling"][1]["player"] == "B Two" and inn["bowling"][1]["overs"] == "2.5"
+    assert inn["bowling"][1]["balls"] == 17
+
+
+def test_live_match_detail_maps_cricketdata_real_shape():
+    from app.services import live as live_svc
+
+    # Shape taken from a real finished CricketData match: lower-case team in
+    # the innings label, a combined score label for the chase, empty extras
+    # and totals blocks, and a catcher on each caught dismissal.
+    sample = {
+        "id": "cd-uuid-real", "name": "UP Kings vs Rajasthani Yodhas, Semi Final 1", "matchType": "t20",
+        "status": "Rajasthani Yodhas won by 6 wkts", "venue": "Acharya Stadium, Bengaluru",
+        "dateTimeGMT": "2026-12-28T13:30:00", "teams": ["UP Kings", "Rajasthani Yodhas"],
+        "tossWinner": "up kings", "tossChoice": "bat", "matchWinner": "Rajasthani Yodhas",
+        "matchStarted": True, "matchEnded": True,
+        "score": [
+            {"r": 57, "w": 7, "o": 9, "inning": "up kings Inning 1"},
+            {"r": 61, "w": 4, "o": 7.4, "inning": "UP Kings,Rajasthani Yodhas Inning 1"},
+        ],
+        "scorecard": [{"inning": "up kings Inning 1", "totals": {}, "extras": {},
+            "batting": [{"batsman": {"name": "Sonu Yadav"}, "dismissal": "catch",
+                         "bowler": {"name": "Vishal Godara"}, "catcher": {"name": "Aamir Soyal"},
+                         "dismissal-text": "c Aamir Soyal b Vishal Godara", "r": 2, "b": 3, "4s": 0, "6s": 0, "sr": 66.67}],
+            "bowling": [{"bowler": {"name": "Manthan Ram"}, "o": 2, "m": 0, "r": 14, "w": 1, "nb": 0, "wd": 0, "eco": 7}]}],
+    }
+    detail = live_svc._map_cd_scorecard(sample, "cd-uuid-real")
+    assert detail["toss"]["winner"] == "UP Kings"
+    assert detail["outcome"]["winner"] == "Rajasthani Yodhas"
+    assert detail["venue"]["name"] == "Acharya Stadium" and detail["venue"]["city"] == "Bengaluru"
+    first, second = detail["innings"]
+    # Lower-case label "up kings" matches the team "UP Kings"; the bowling team
+    # is the other team, not the batting team itself.
+    assert first["batting_team"]["name"] == "UP Kings" and first["bowling_team"]["name"] == "Rajasthani Yodhas"
+    assert first["total_runs"] == 57 and first["total_wickets"] == 7 and first["overs"] == "9"
+    assert first["extras"]["total"] == 0
+    assert first["batting"][0]["bowler"] == "Vishal Godara" and first["batting"][0]["fielders"] == ["Aamir Soyal"]
+    # The chase is only in the score list, so it is added as a summary innings.
+    assert len(detail["innings"]) == 2
+    assert second["batting_team"]["name"] == "Rajasthani Yodhas" and second["bowling_team"]["name"] == "UP Kings"
+    assert second["total_runs"] == 61 and second["total_wickets"] == 4
+    assert second["legal_balls"] == 46 and second["overs"] == "7.4"
+    assert second["batting"] == [] and second["bowling"] == []
+
+
+def test_live_match_detail_second_call_uses_cache(monkeypatch):
+    from app.services import live as live_svc
+
+    live_svc._CACHE.clear()
+    provider = live_svc.CricketDataLiveProvider(api_key="test")
+    fetched = []
+
+    def fake_get(path, params=None):
+        fetched.append((path, params))
+        return {"status": "success", "data": {
+            "id": "cd-uuid-2", "name": "Team A vs Team B", "matchType": "t20", "status": "Team A won",
+            "dateTimeGMT": "2026-12-28T08:15:00", "teams": ["Team A", "Team B"],
+            "matchStarted": True, "matchEnded": True, "score": [], "scorecard": [],
+        }}
+
+    monkeypatch.setattr(provider, "_get", fake_get)
+    first = provider.match_detail("cd-uuid-2")
+    second = provider.match_detail("cd-uuid-2")
+    assert first["source_id"] == "cd-uuid-2"
+    assert second == first
+    assert fetched == [("/match_scorecard", {"id": "cd-uuid-2"})]
+    entry = live_svc._CACHE["cricketdata:scorecard:cd-uuid-2"]
+    assert isinstance(entry, tuple) and entry[1] == first
+    live_svc._CACHE.clear()
 
 
 def test_match_insights_and_structured_query(client):

@@ -21,6 +21,7 @@ data/reports/
 data/models/
 data/releases/
 data/*.db
+data/live_last_good.json
 logs/
 *.log
 
