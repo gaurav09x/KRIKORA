@@ -100,6 +100,9 @@ _CACHE: dict[str, tuple[float, Any]] = {}
 _LAST_GOOD: dict[str, dict[str, Any]] = {}
 _LAST_GOOD_LOCK = threading.Lock()
 _LAST_GOOD_LOADED = False
+# Scorecards are much larger than the lists. Keep only the newest ones so the
+# save file cannot grow without limit.
+_MAX_SAVED_DETAILS = 50
 
 DECISION_EVIDENCE = [
     {
@@ -158,7 +161,7 @@ def _load_last_good() -> None:
     except FileNotFoundError:
         return
     except Exception:
-        logger.warning("Could not read the saved live lists. The fallback starts empty.")
+        logger.warning("Could not read the saved live data. The fallback starts empty.")
         return
     if not isinstance(data, dict):
         return
@@ -180,19 +183,29 @@ def _save_last_good() -> None:
         tmp.write_text(json.dumps(_LAST_GOOD, ensure_ascii=False), encoding="utf-8")
         os.replace(tmp, path)
     except Exception:
-        logger.warning("Could not save the live lists to disk. The fallback stays in memory only.")
+        logger.warning("Could not save the live data to disk. The fallback stays in memory only.")
+
+
+def _prune_saved_details() -> None:
+    keys = [k for k in _LAST_GOOD if k.startswith("detail:")]
+    if len(keys) <= _MAX_SAVED_DETAILS:
+        return
+    keys.sort(key=lambda k: str(_LAST_GOOD[k].get("fetched_at") or ""))
+    for key in keys[:-_MAX_SAVED_DETAILS]:
+        _LAST_GOOD.pop(key, None)
 
 
 def _remember_good(key: str, provider_slug: str, items: list[dict[str, Any]]) -> None:
     with _LAST_GOOD_LOCK:
         # Load the saved file first so a save after a restart keeps the other
-        # lists that are on disk but not yet in memory.
+        # entries that are on disk but not yet in memory.
         _load_last_good()
         _LAST_GOOD[key] = {
             "provider": provider_slug,
             "fetched_at": datetime.now(timezone.utc).isoformat(),
             "items": list(items),
         }
+        _prune_saved_details()
         _save_last_good()
 
 
