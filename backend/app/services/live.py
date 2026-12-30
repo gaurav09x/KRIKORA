@@ -185,6 +185,9 @@ def _save_last_good() -> None:
 
 def _remember_good(key: str, provider_slug: str, items: list[dict[str, Any]]) -> None:
     with _LAST_GOOD_LOCK:
+        # Load the saved file first so a save after a restart keeps the other
+        # lists that are on disk but not yet in memory.
+        _load_last_good()
         _LAST_GOOD[key] = {
             "provider": provider_slug,
             "fetched_at": datetime.now(timezone.utc).isoformat(),
